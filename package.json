@@ -6,7 +6,8 @@
   "scripts": {
     "test": "node tools/test.mjs",
     "icons": "node tools/make-icons.mjs",
-    "manifest": "node tools/make-manifest.mjs"
+    "manifest": "node tools/make-manifest.mjs",
+    "package": "node tools/package.mjs"
   },
   "devDependencies": {
     "puppeteer": "^24.43.1"

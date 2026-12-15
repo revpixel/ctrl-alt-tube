@@ -90,6 +90,7 @@ npm install
 npm test            # checks the extension against live YouTube, in a throwaway browser
 npm run icons       # icons/icon.svg -> PNG sizes
 npm run manifest    # writes manifest.json; change the version and shortcuts in tools/make-manifest.mjs
+npm run package     # dist/ctrl-alt-tube-<version>.zip for the Chrome Web Store
 ```
 
 When YouTube changes something: if a hidden item comes back, its selector in `src/page.css` needs updating. If a search shelf comes back, its title has probably changed; titles are listed in `src/bridge.js`.

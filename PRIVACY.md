@@ -39,6 +39,10 @@ Neither is sent anywhere.
 
 Removing the extension deletes its stored settings. To delete the copy as well, clear the site data for youtube.com in Chrome.
 
+## Chrome Web Store User Data Policy
+
+CTRL-ALT-TUBE's use of information complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
+
 ## Changes
 
 Any change to this policy is made in this file. Its full history is public in [the repository](https://github.com/revpixel/ctrl-alt-tube/commits/main/PRIVACY.md).

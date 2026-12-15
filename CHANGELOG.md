@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1
+
+- Fixed "Show the bar only on hover": the bar now appears when the mouse moves over the video or near the bar. Before, it only appeared when the mouse was exactly on the hidden bar.
+- The player buttons use the full width available before wrapping to a second line.
+
 ## 1.1.0
 
 First public version. Still in testing, and not on the Chrome Web Store yet.

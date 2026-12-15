@@ -730,6 +730,19 @@
     refreshToolbar();
   }
   function setOpen(v) { open = v; mountToolbar(); }
+
+  // "Show the bar only on hover": stay while the mouse is near the bar, and fade like YouTube's controls over the video.
+  let barTimer = 0;
+  function showBar(v) { clearTimeout(barTimer); bar?.toggleAttribute('data-show', v); }
+  document.addEventListener('pointermove', (e) => {
+    if (!S?.controlbaractive || !S.controlbarautohide || !bar?.classList.contains('cat-bar')) return;
+    const r = bar.getBoundingClientRect();
+    const near = e.clientY > r.top - 60 && e.clientY < r.bottom + 60;
+    const overVideo = !!e.target.closest?.('#movie_player');
+    showBar(near || overVideo);
+    if (!near && overVideo) barTimer = setTimeout(showBar, 2500, false);
+  }, { capture: true, passive: true });
+  root.addEventListener('pointerleave', () => showBar(false));
   document.addEventListener('pointerdown', (e) => { if (open && !e.target.closest?.('.cat-panel, .cat-more')) setOpen(false); }, true);
   document.addEventListener('keydown', (e) => { if (open && e.key === 'Escape') { setOpen(false); more?.focus(); } }, true);
 

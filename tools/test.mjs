@@ -162,6 +162,26 @@ try {
   await wait(400);
   check('separate bar below the player', (await vis('#below > .cat-bar')) === 1);
   await shot(page, 'bar');
+  // The hover bar: hidden away from it, shown near it and over the video, gone again afterwards. All buttons fit on one line.
+  const every = await opt.evaluate(() => CAT.CONTROLS.map(([id]) => id));
+  const before = await opt.evaluate(() => S.controls);
+  for (const controlbarposition of ['absolute', 'fixed']) {
+    await set({ controls: every, controlbarposition, controlbarautohide: true });
+    await wait(700);
+    const b = () => page.evaluate(() => { const e = document.querySelector('.cat-bar'), r = e.getBoundingClientRect(); return { o: +getComputedStyle(e).opacity, y: r.y, h: r.height, x: r.x, w: r.width }; });
+    const go = async (x, y) => { await page.mouse.move(x - 5, y); await page.mouse.move(x, y); await wait(350); return (await b()).o; };
+    const at = await b();
+    const seen = [await go(900, 25), await go(30, at.y + 20), await go(900, 25), await go(800, 300)];
+    await wait(2700);
+    seen.push((await b()).o);
+    await go(at.x + 60, at.y + 20);
+    await page.mouse.click(at.x + 24, at.y + 20);
+    await page.mouse.click(at.x + 24, at.y + 20);
+    seen.push(await go(900, 25));
+    check(`hover bar (${controlbarposition}) shows and hides`, seen.join() === '0,1,0,1,0,0', seen);
+    check(`all buttons on one line (${controlbarposition})`, at.h < 50, [at.w, at.h]);
+  }
+  await set({ controls: before, controlbarposition: 'absolute', controlbarautohide: false });
   await set({ controlbaractive: false });
 
   // ---- pop-up player

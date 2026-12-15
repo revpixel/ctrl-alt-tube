@@ -111,7 +111,7 @@ html[cat-mini] #movie_player .html5-video-container, html[cat-mini] #movie_playe
 .cat-panel button[aria-pressed="true"], .cat-bar button[aria-pressed="true"] { color: var(--c-cyan); border-color: color-mix(in srgb, var(--c-cyan) 60%, transparent); background: color-mix(in srgb, var(--c-cyan) 14%, transparent); }
 .cat-panel button.cat-speed, .cat-bar button.cat-speed { width: auto; min-width: 54px; padding: 0 8px; color: var(--c-violet); font: 600 13px/1 "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace; }
 
-.cat-panel { position: absolute; z-index: 70; right: 12px; bottom: 76px; max-width: min(calc(100% - 24px), 660px); justify-content: flex-end; visibility: hidden; opacity: 0; transition: opacity .12s, visibility .12s; }
+.cat-panel { position: absolute; z-index: 70; right: 12px; bottom: 76px; max-width: calc(100% - 24px); justify-content: flex-end; visibility: hidden; opacity: 0; transition: opacity .12s, visibility .12s; }
 .cat-panel.cat-open { visibility: visible; opacity: 1; }
 .ytp-autohide:not(:hover) .cat-panel.cat-open, .ytp-autohide.playing-mode .cat-panel.cat-open { visibility: hidden; opacity: 0; }
 #movie_player .cat-more { display: inline-flex !important; align-items: center; justify-content: center; color: #fff; }
@@ -121,9 +121,12 @@ html[cat-mini] #movie_player .html5-video-container, html[cat-mini] #movie_playe
 .cat-bar.cat-absolute { margin: 12px 0; }
 .cat-bar.cat-absolute.cat-centered { margin-inline: auto; }
 .cat-bar.cat-fixed { position: fixed; bottom: 12px; left: 12px; z-index: 2200; }
-.cat-bar.cat-fixed.cat-centered { left: 50%; translate: -50% 0; }
-.cat-bar.cat-autohide { opacity: 0; transition: opacity .15s; }
-.cat-bar.cat-autohide:is(:hover, :focus-within) { opacity: 1; }
+.cat-bar.cat-fixed { max-width: calc(100% - 24px); }
+/* Centred with margins: left: 50% would leave it only half the window to grow into. */
+.cat-bar.cat-fixed.cat-centered { right: 12px; margin-inline: auto; }
+/* main.js sets data-show while the mouse moves over the video or is near the bar. */
+.cat-bar.cat-autohide { opacity: 0; pointer-events: none; transition: opacity .15s; }
+.cat-bar.cat-autohide:is([data-show], :has(:focus-visible)) { opacity: 1; pointer-events: auto; }
 
 .cat-toast {
   position: absolute; z-index: 71; top: 12%; left: 50%; translate: -50% 0; padding: 9px 14px; border-radius: 10px; white-space: nowrap; pointer-events: none;

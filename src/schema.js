@@ -149,7 +149,7 @@
         b('controlbaractive', 'Put the buttons in a separate bar', false),
         sel('controlbarposition', 'Location', 'absolute', [['absolute', 'Below the player'], ['fixed', 'Bottom of the window']], sub('controlbaractive')),
         b('controlbarcentered', 'Centre the bar', true, '', sub('controlbaractive')),
-        b('controlbarautohide', 'Show the bar only on hover', false, '', sub('controlbaractive')),
+        b('controlbarautohide', 'Show the bar only on hover', false, 'Move the mouse over the video or near the bar to see it.', sub('controlbaractive')),
       ] },
       { title: 'Buttons', items: [
         { type: 'controls', key: 'controls', label: 'Buttons to show', def: ['loop', 'stop', 'reverse-playlist', 'volume-booster', 'cards-end-screens', 'cinema-mode', 'size', 'pop-up-player', 'speed-minus', 'speed', 'flip-horizontally', 'flip-vertically', 'screenshot', 'experiments', 'options'] },

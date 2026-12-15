@@ -1,0 +1,48 @@
+# CTRL-ALT-TUBE privacy policy
+
+_Last updated: 15 December 2026_
+
+CTRL-ALT-TUBE works entirely in your browser. It never sends your data to the developer or to anyone else. There are no CTRL-ALT-TUBE servers, accounts or analytics. It doesn't sell, share or transfer user data.
+
+## What it handles, and where it stays
+
+| Data | Why | Where it's kept | How long |
+|---|---|---|---|
+| **Your settings**, including any custom CSS or custom script you write | So your choices are remembered | Chrome's extension storage on your device | Until you change them or remove the extension |
+| **A copy of your settings**, without the custom CSS and script | The player needs them before the page has loaded | YouTube's local storage in your browser | Until you clear YouTube's site data |
+| **The YouTube page you're viewing** | To hide, restyle and control the parts you chose | Not kept | Only while the page is open |
+
+YouTube's own page can read that copy of your settings. It contains only option values, such as "hide Shorts: on".
+
+CTRL-ALT-TUBE keeps no record of what you watch, search for or click.
+
+## Network
+
+CTRL-ALT-TUBE makes no network requests of its own. It has no telemetry, crash reporting, remote fonts or remote code. YouTube itself keeps working as usual, under Google's own privacy policy. The extension's links (to Cyberdyne Network, and to YouTube's help page on shortcuts) open only if you click them.
+
+If you add custom CSS or a custom script, that code is yours and can do whatever you write in it, including contacting other sites. Only use code you trust.
+
+## Files
+
+- **Screenshot** saves the current video frame to your computer.
+- **Export** saves your settings to a file on your computer, including custom CSS and scripts.
+
+Neither is sent anywhere.
+
+## Permissions
+
+- **Access to `youtube.com` and `youtube-nocookie.com`**: the only sites it runs on.
+- `storage`: saves your settings.
+- `userScripts`: runs the custom script you write. It does nothing until you also turn on "Allow User Scripts" in Chrome.
+
+## Removing your data
+
+Removing the extension deletes its stored settings. To delete the copy as well, clear the site data for youtube.com in Chrome.
+
+## Changes
+
+Any change to this policy is made in this file. Its full history is public in [the repository](https://github.com/revpixel/ctrl-alt-tube/commits/main/PRIVACY.md).
+
+## Contact
+
+Open an issue at https://github.com/revpixel/ctrl-alt-tube/issues.

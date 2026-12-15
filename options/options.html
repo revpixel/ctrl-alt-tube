@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTRL-ALT-TUBE · Options</title>
+  <link rel="icon" href="../icons/32.png">
+  <link rel="stylesheet" href="../src/theme.css">
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <img src="../icons/icon.svg" alt="" width="44" height="44">
+      <h1 class="brand big">CTRL-ALT-TUBE</h1>
+      <span class="tag">Take Control. Delete the Distractions.</span>
+      <span class="local mono"><span class="dot" aria-hidden="true"></span>LOCAL ONLY</span>
+    </header>
+    <div class="layout">
+      <aside>
+        <input id="find" type="search" placeholder="Find an option" aria-label="Find an option">
+        <nav id="nav" aria-label="Sections"></nav>
+      </aside>
+      <main>
+        <div id="sections"></div>
+        <p id="none" hidden>No options match. Try a shorter word.</p>
+        <section id="backup">
+          <h2>Backup and shortcuts</h2>
+          <fieldset>
+            <legend>Backup</legend>
+            <p class="note">You can import a CTRL-ALT-TUBE backup or an Enhancer for YouTube backup.</p>
+            <div class="buttons">
+              <button class="btn" id="export" type="button">Export</button>
+              <button class="btn" id="import" type="button">Import</button>
+              <button class="btn ghost" id="reset" type="button">Reset all options</button>
+              <input id="file" type="file" accept=".json,.txt,application/json" hidden>
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Keyboard shortcuts</legend>
+            <p class="note">Every button and quality level can have its own shortcut. None are set to begin with.</p>
+            <div class="buttons"><button class="btn" id="shortcuts" type="button">Set shortcuts</button></div>
+          </fieldset>
+        </section>
+      </main>
+    </div>
+    <footer class="mono">Part of <a href="https://cyberdynenetwork.com/" target="_blank" rel="noopener">Cyberdyne Network</a></footer>
+  </div>
+  <p id="status" role="status"></p>
+  <script src="../src/schema.js"></script>
+  <script src="options.js"></script>
+</body>
+</html>

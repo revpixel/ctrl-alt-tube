@@ -1,0 +1,106 @@
+# CTRL-ALT-TUBE
+
+**Take Control. Delete the Distractions.**
+
+CTRL-ALT-TUBE is a Chrome extension that clears the clutter off YouTube and gives you proper control of the player. Hide what you don't want to see, choose how videos play, and make the page look the way you like. No account, no tracking, no upsell.
+
+<img src="docs/options.png" width="720" alt="CTRL-ALT-TUBE options page: a list of sections on the left, and switches for removing clutter on the right">
+
+Part of [Cyberdyne Network](https://cyberdynenetwork.com/).
+
+> **In testing.** CTRL-ALT-TUBE isn't on the Chrome Web Store yet. You can install it from source today.
+
+## What it does
+
+| | |
+|---|---|
+| **Declutter** | Removes Shorts, promoted videos in feeds and search, banners, popups, news, AI summaries and unwanted search shelves. Every one has its own switch. |
+| **Control** | Picks the quality, speed and volume for you, turns autoplay off, stops background tabs from playing, and changes speed or volume with the mouse wheel. |
+| **Resize** | Theater mode by default, a wider player, a mini player while you read comments, a pop-up player, and your choice of videos per row. |
+| **Restyle** | A Cyberdyne theme and more than 60 other palettes, your own colours, custom CSS and video filters. |
+
+Buttons in the player, shown only if you want them:
+
+- **Loop**, **stop** and **reverse playlist**
+- **Speed**: slower, faster and back to normal, from 0.07× to 16×
+- **Volume booster**: up to 10×
+- **Cinema mode**: dims everything around the video
+- **Pop-up player** and **Picture-in-Picture**
+- **Screenshot**: saves the current frame as a PNG
+- **Flip** and **video filters**
+- **Info cards and end screens**: show or hide them
+
+Every button and quality level can have its own keyboard shortcut. None are set to begin with; add them from the options page or at `chrome://extensions/shortcuts`.
+
+Coming from Enhancer for YouTube? You can import its settings backup on the options page.
+
+## Privacy
+
+CTRL-ALT-TUBE makes no network requests of its own and collects nothing. Your settings stay in your browser. There's no analytics, no telemetry, no remote code and no remote fonts. See [PRIVACY.md](PRIVACY.md).
+
+### Permissions
+
+| Permission | Why |
+|---|---|
+| `youtube.com` and `youtube-nocookie.com` | The only sites it runs on: YouTube, and YouTube videos embedded in other pages. |
+| `storage` | Stores your settings. |
+| `userScripts` | Runs your own custom script, if you write one. It does nothing until you also turn on **Allow User Scripts** in Chrome. |
+
+## Limits
+
+- Ads that play inside videos are not blocked. Promoted videos and banners around them are hidden.
+- Search shelves and news sections are recognised by their English titles, so those options need YouTube in English.
+- YouTube changes often. If something hidden comes back, please report it.
+- YouTube's page can read your saved options, because the player needs them before the page loads. Custom CSS and custom scripts are kept out of that copy.
+
+## Install
+
+The Chrome Web Store listing is coming soon.
+
+**From source:**
+
+1. Download or clone this repository.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose this repository's folder.
+4. Turn off any other YouTube extensions, so they don't compete for the player, then reload YouTube.
+
+Works in Chrome 135+ and other Chromium browsers of the same version.
+
+## Development
+
+Plain HTML, CSS and JavaScript: no framework, no build step, no runtime dependencies.
+
+| File | What it does |
+|---|---|
+| `src/schema.js` | Every option and its default. The options page is generated from it. |
+| `src/page.css` | Everything that hides or restyles parts of YouTube. |
+| `src/main.js` | The player: speed, quality, buttons, cinema mode and so on. |
+| `src/bridge.js` | Passes settings to the page and recognises shelves by their titles. |
+| `src/worker.js` | Keyboard shortcuts and the custom script. |
+| `src/theme.css` | The Cyberdyne look of the options page. |
+| `options/` | The options page. |
+| `tools/` | The live test, icon rendering and the manifest generator. |
+
+After changing the code, press the reload arrow on the extension's card and reload YouTube.
+
+The dev tools need Node.js 20+.
+
+```bash
+npm install
+npm test            # checks the extension against live YouTube, in a throwaway browser
+npm run icons       # icons/icon.svg -> PNG sizes
+npm run manifest    # writes manifest.json; change the version and shortcuts in tools/make-manifest.mjs
+```
+
+When YouTube changes something: if a hidden item comes back, its selector in `src/page.css` needs updating. If a search shelf comes back, its title has probably changed; titles are listed in `src/bridge.js`.
+
+## Support
+
+- [Report a bug](https://github.com/revpixel/ctrl-alt-tube/issues/new?template=bug_report.yml)
+- [Request a feature](https://github.com/revpixel/ctrl-alt-tube/issues/new?template=feature_request.yml)
+
+## License
+
+[MIT](LICENSE). Fonts: Space Grotesk and JetBrains Mono, [SIL Open Font License](src/fonts/).
+
+CTRL-ALT-TUBE is an independent project. It isn't affiliated with or endorsed by YouTube or Google. YouTube is a trademark of Google LLC.

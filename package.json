@@ -1,0 +1,14 @@
+{
+  "name": "ctrl-alt-tube",
+  "private": true,
+  "description": "Dev tooling for CTRL-ALT-TUBE. The extension itself has no dependencies.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tools/test.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "manifest": "node tools/make-manifest.mjs"
+  },
+  "devDependencies": {
+    "puppeteer": "^24.43.1"
+  }
+}

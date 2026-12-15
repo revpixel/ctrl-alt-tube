@@ -1,0 +1,24 @@
+name: ✨ Feature request
+description: Suggest something to remove, control or restyle.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What gets in your way on YouTube today?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Workarounds you use, links or mock-ups. Cover anything private in screenshots.

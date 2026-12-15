@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 README
+    url: https://github.com/revpixel/ctrl-alt-tube#readme
+    about: What it does, how to install it, and known limits.
+  - name: 🔒 Privacy
+    url: https://github.com/revpixel/ctrl-alt-tube/blob/main/PRIVACY.md
+    about: What is stored, where, and why each permission is needed.
+  - name: 🧭 Project page
+    url: https://tube.cyberdynenetwork.com
+    about: CTRL-ALT-TUBE on Cyberdyne Network.

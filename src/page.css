@@ -1,0 +1,148 @@
+/* Everything here is switched by words in <html cat="...">, which main.js writes from the settings.
+   Selectors track YouTube's markup: when something stops being hidden, this is the file to fix. */
+
+/* With our own number per row, YouTube's idea of "first in the row" is wrong: space all items alike. */
+html[cat~="customrows"] ytd-rich-grid-renderer > #contents > ytd-rich-item-renderer {
+  margin-inline: calc(var(--ytd-rich-grid-item-margin, 16px) / 2) !important;
+}
+
+/* ---------- ads, banners, popups ---------- */
+html[cat~="removeAdsFromRecommendations"] :is(
+  ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, ytd-search-pyv-renderer, ytd-promoted-sparkles-web-renderer,
+  ytd-promoted-video-renderer, ytd-display-ad-renderer,
+  ytd-rich-item-renderer:has(ytd-ad-slot-renderer, ytd-in-feed-ad-layout-renderer, feed-ad-metadata-view-model),
+  yt-lockup-view-model:has(feed-ad-metadata-view-model)
+) { display: none !important; }
+
+html[cat~="removeFeaturedBanners"] :is(
+  #masthead-ad, ytd-banner-promo-renderer, ytd-statement-banner-renderer, ytd-primetime-promo-renderer,
+  ytd-brand-video-singleton-renderer, ytd-brand-video-shelf-renderer,
+  ytd-rich-section-renderer:has(ytd-statement-banner-renderer, ytd-primetime-promo-renderer, ytd-brand-video-singleton-renderer, ytd-brand-video-shelf-renderer)
+) { display: none !important; }
+
+html[cat~="removePopups"] :is(ytd-mealbar-promo-renderer, yt-mealbar-promo-renderer, ytd-single-option-survey-renderer, ytd-inline-survey-renderer) { display: none !important; }
+
+html[cat~="removeAdCompanionSlots"] :is(
+  #player-ads, #companion, ytd-companion-slot-renderer, ytd-action-companion-ad-renderer,
+  ytd-engagement-panel-section-list-renderer[target-id="engagement-panel-ads"]
+) { display: none !important; }
+
+/* ---------- labelled shelves (see bridge.js) ---------- */
+html[cat~="removeNews"] [cat-kind="news"],
+html[cat~="removeForYouFromChannel"] [cat-kind="channelforyou"],
+html[cat~="removeNewChannelsFromSearch"] [cat-kind="newchannels"],
+html[cat~="removeLatestPostsFromSearch"] [cat-kind="latestposts"],
+html[cat~="removeLatestVideosFromSearch"] [cat-kind="latestvideos"],
+html[cat~="removePreviouslyWatchedFromSearch"] [cat-kind="watched"],
+html[cat~="removeForYouFromSearch"] [cat-kind="foryou"],
+html[cat~="removePeopleAlsoWatchedFromSearch"] [cat-kind="alsowatched"],
+html[cat~="removeFromRelatedSearches"] [cat-kind="related"],
+html[cat~="removePeopleAlsoSearchFor"] [cat-kind="alsosearch"],
+html[cat~="removeRecommendedTopicsFromSearch"] [cat-kind="topic"],
+html[cat~="removeExploreMoreFromSearch"] [cat-kind="exploremore"],
+html[cat~="removeAIsummaries"] [cat-kind="ai"],
+html[cat~="removeAIsummaries"] :is(video-summary-content-view-model, video-summary-paragraph-view-model, ytd-watch-metadata #video-summary,
+  ytd-structured-description-content-renderer yt-video-description-ai-summary-view-model) { display: none !important; }
+
+/* ---------- Shorts ---------- */
+html:is([cat~="removeShortsFromSite"], [cat~="removeShortsFromHomepage"]) ytd-browse:not([page-subtype="channels"]) :is(
+  ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts], ytm-shorts-lockup-view-model),
+  ytd-rich-item-renderer:has(a[href^="/shorts/"]), ytd-reel-shelf-renderer, ytd-video-renderer:has(a#thumbnail[href^="/shorts/"]),
+  ytd-grid-video-renderer:has(a#thumbnail[href^="/shorts/"])
+),
+html:is([cat~="removeShortsFromSite"], [cat~="removeShortsFromSearch"]) ytd-search :is(
+  ytd-reel-shelf-renderer, grid-shelf-view-model:has(ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2),
+  ytd-video-renderer:has(a#thumbnail[href^="/shorts/"])
+),
+html:is([cat~="removeShortsFromSite"], [cat~="removeShortsWhileWatching"]) ytd-watch-flexy #related :is(
+  ytd-reel-shelf-renderer, yt-lockup-view-model:has(a[href^="/shorts/"]), ytd-compact-video-renderer:has(a[href^="/shorts/"])
+),
+html:is([cat~="removeShortsFromSite"], [cat~="removeShortsRemixingThisVideo"]) :is(ytd-structured-description-content-renderer, ytd-watch-metadata) ytd-reel-shelf-renderer,
+html:is([cat~="removeShortsFromSite"], [cat~="removeShortsFromChannel"]) ytd-browse[page-subtype="channels"] :is(
+  yt-tab-shape[tab-title="Shorts"], ytd-reel-shelf-renderer, ytd-item-section-renderer:has(ytd-reel-shelf-renderer),
+  ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])
+),
+html:is([cat~="removeShortsFromSite"], [cat~="removeShortsFromSidebar"]) :is(ytd-guide-entry-renderer, ytd-mini-guide-entry-renderer):has(> a[title="Shorts"]) { display: none !important; }
+
+/* ---------- watch page ---------- */
+html[cat~="hiderelated"] ytd-watch-flexy #related,
+html[cat~="hidecomments"] ytd-watch-flexy ytd-comments,
+html[cat~="hidechat"] ytd-watch-flexy :is(#chat-container, ytd-live-chat-frame),
+html[cat~="hidecardsendscreens"] #movie_player :is(.ytp-ce-element, .ytp-cards-teaser, .ytp-cards-button, .ytp-cards-button-icon, .iv-branding) { display: none !important; }
+
+html[cat-reversed] ytd-playlist-panel-renderer #items { display: flex; flex-direction: column-reverse; }
+
+html[cat~="wideplayer"] ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container {
+  height: 56.25vw !important; min-height: 0 !important; max-height: calc(100vh - 56px) !important;
+}
+html[cat~="wideplayer"][cat~="wideplayerviewport"] ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container { height: calc(100vh - 56px) !important; }
+
+/* pop-up window: the normal watch page with everything but the player taken away */
+html[cat~="popup"] :is(#masthead-container, ytd-mini-guide-renderer, tp-yt-app-drawer, ytd-watch-flexy #columns) { display: none !important; }
+html[cat~="popup"] ytd-page-manager { margin: 0 !important; }
+html[cat~="popup"] body { overflow: hidden !important; }
+html[cat~="popup"] ytd-watch-flexy[theater]:not([fullscreen]) #full-bleed-container { height: 100vh !important; max-height: none !important; min-height: 0 !important; }
+
+/* mini player */
+html[cat-mini] #movie_player {
+  position: fixed !important; z-index: 2100 !important; width: var(--cat-mini-w) !important; height: var(--cat-mini-h) !important;
+  border-radius: 12px; box-shadow: 0 8px 32px rgb(0 0 0 / .5); background: #000;
+}
+/* The player's wrappers form their own layers, so they have to come forward too. */
+html[cat-mini] ytd-watch-flexy :is(#full-bleed-container, #player) { position: relative; z-index: 2100 !important; view-transition-name: none !important; }
+html[cat-mini^="top"] #movie_player { top: 68px !important; bottom: auto !important; }
+html[cat-mini^="bottom"] #movie_player { bottom: 12px !important; top: auto !important; }
+html[cat-mini$="left"] #movie_player { left: 12px !important; right: auto !important; }
+html[cat-mini$="right"] #movie_player { right: 24px !important; left: auto !important; }
+html[cat-mini] #movie_player .html5-video-container, html[cat-mini] #movie_player video { width: 100% !important; height: 100% !important; left: 0 !important; top: 0 !important; object-fit: contain; }
+
+.cat-cinema > div { position: fixed; z-index: 2300; background: var(--c); pointer-events: none; }
+
+/* ---------- control buttons ----------
+   Cyberdyne colours, whatever the YouTube theme is, so they always read against the video. */
+.cat-panel, .cat-bar, .cat-toast { --c-cyan: #38bdf8; --c-violet: #a78bfa; --c-text: #e8ebfa; --c-line: #2f3a62; border: 1px solid var(--c-line); background: rgb(7 10 20 / .9); color: var(--c-text); }
+.cat-panel, .cat-bar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 5px; border-radius: 14px; box-sizing: border-box; }
+.cat-panel button, .cat-bar button {
+  all: unset; box-sizing: border-box; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 9px; cursor: pointer; color: var(--c-text);
+}
+.cat-panel svg, .cat-bar svg, .cat-more svg { width: 20px; height: 20px; fill: currentColor; pointer-events: none; }
+.cat-panel button:hover, .cat-bar button:hover { background: #1e2642; border-color: var(--c-line); }
+.cat-panel button:focus-visible, .cat-bar button:focus-visible { outline: 2px solid var(--c-cyan); outline-offset: -2px; }
+.cat-panel button[aria-pressed="true"], .cat-bar button[aria-pressed="true"] { color: var(--c-cyan); border-color: color-mix(in srgb, var(--c-cyan) 60%, transparent); background: color-mix(in srgb, var(--c-cyan) 14%, transparent); }
+.cat-panel button.cat-speed, .cat-bar button.cat-speed { width: auto; min-width: 54px; padding: 0 8px; color: var(--c-violet); font: 600 13px/1 "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace; }
+
+.cat-panel { position: absolute; z-index: 70; right: 12px; bottom: 76px; max-width: min(calc(100% - 24px), 660px); justify-content: flex-end; visibility: hidden; opacity: 0; transition: opacity .12s, visibility .12s; }
+.cat-panel.cat-open { visibility: visible; opacity: 1; }
+.ytp-autohide:not(:hover) .cat-panel.cat-open, .ytp-autohide.playing-mode .cat-panel.cat-open { visibility: hidden; opacity: 0; }
+#movie_player .cat-more { display: inline-flex !important; align-items: center; justify-content: center; color: #fff; }
+#movie_player .cat-more[aria-expanded="true"] { color: #38bdf8; }
+
+.cat-bar { width: fit-content; max-width: 100%; }
+.cat-bar.cat-absolute { margin: 12px 0; }
+.cat-bar.cat-absolute.cat-centered { margin-inline: auto; }
+.cat-bar.cat-fixed { position: fixed; bottom: 12px; left: 12px; z-index: 2200; }
+.cat-bar.cat-fixed.cat-centered { left: 50%; translate: -50% 0; }
+.cat-bar.cat-autohide { opacity: 0; transition: opacity .15s; }
+.cat-bar.cat-autohide:is(:hover, :focus-within) { opacity: 1; }
+
+.cat-toast {
+  position: absolute; z-index: 71; top: 12%; left: 50%; translate: -50% 0; padding: 9px 14px; border-radius: 10px; white-space: nowrap; pointer-events: none;
+  font: 600 14px/1.2 "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace; opacity: 0; transition: opacity .15s;
+}
+.cat-toast.cat-show { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .cat-panel, .cat-toast, .cat-bar { transition: none !important; } }
+
+/* ---------- theme ---------- */
+/* YouTube's own colour variables are swapped in main.js (paint); these are the parts that don't use them. */
+html[cat~="themecolors"] a.ytAttributedStringLink:not(.ytAttributedStringLinkInheritColor) { color: var(--cat-accent) !important; }
+html[cat~="themecolors"] .ytPageHeaderViewModelContentMetadata .ytAttributedStringHost { color: var(--cat-dim) !important; }
+html[cat~="themecolors"] .ytSearchboxComponentInputBoxDark { background: var(--cat-second) !important; }
+html[cat~="themecolors"] yt-live-chat-app { --yt-live-chat-background-color: var(--cat-second) !important; }
+html[cat~="themecolors"] { scrollbar-color: var(--cat-accent) var(--cat-second); background: var(--cat-background) !important; }
+html[cat~="themecolors"] :is(ytd-app, yt-live-chat-app, #background.ytd-masthead, #guide-content, ytd-mini-guide-renderer, ytd-mini-guide-entry-renderer, #chips-wrapper) { background: var(--cat-background) !important; }
+html[cat~="themecolors"] :is(ytd-mini-guide-entry-renderer, ytd-guide-entry-renderer, tp-yt-paper-item):hover { background: var(--cat-hover) !important; }
+html[cat~="themecolors"] #movie_player :is(.ytp-play-progress, .ytp-swatch-background-color) { background: var(--cat-accent) !important; }
+/* The Cyberdyne gradient, on the one line everyone looks at. */
+html[cat~="cyberdyne"] #movie_player .ytp-play-progress { background: linear-gradient(95deg, #38bdf8, #a78bfa) !important; }
+html[cat~="themecolors"] ::selection { background: var(--cat-accent); color: var(--cat-background); }
+html[cat~="themecolors"]:not([cat~="blackbars"]) :is(#movie_player, #full-bleed-container) { background: var(--cat-background) !important; }

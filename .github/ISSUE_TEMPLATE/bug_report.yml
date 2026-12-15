@@ -1,0 +1,79 @@
+name: 🐛 Bug report
+description: Something hidden came back, or a control doesn't work as expected.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem!
+
+        **Before you start:**
+        - Turn off other YouTube extensions and reload YouTube. Two extensions often compete for the player.
+        - Check the [known limits](https://github.com/revpixel/ctrl-alt-tube#limits).
+        - Screenshots of YouTube can show your account, history and subscriptions. **Cover anything private** before attaching one.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Something hidden came back
+        - Something is hidden that shouldn't be
+        - Playback (quality, speed, volume, autoplay)
+        - Player size, mini player or pop-up player
+        - Player buttons or keyboard shortcuts
+        - Theme, colours or filters
+        - Options page, import or export
+        - Documentation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Turn on ...
+        2. Open a page like ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: CTRL-ALT-TUBE version
+      description: On the extension's card at chrome://extensions.
+      placeholder: "1.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      placeholder: "Chrome 143, Windows 11"
+    validations:
+      required: true
+
+  - type: input
+    id: language
+    attributes:
+      label: YouTube language
+      description: Some options recognise shelves by their English titles.
+      placeholder: "English (US)"
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, or a link to a page that shows the problem.

@@ -1,0 +1,179 @@
+{
+  "manifest_version": 3,
+  "name": "CTRL-ALT-TUBE",
+  "version": "1.1.0",
+  "minimum_chrome_version": "135",
+  "description": "Take Control. Delete the Distractions. Declutter YouTube and get better player controls.",
+  "icons": {
+    "16": "icons/16.png",
+    "32": "icons/32.png",
+    "48": "icons/48.png",
+    "128": "icons/128.png"
+  },
+  "action": {
+    "default_title": "CTRL-ALT-TUBE options",
+    "default_icon": {
+      "16": "icons/16.png",
+      "32": "icons/32.png",
+      "48": "icons/48.png",
+      "128": "icons/128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/worker.js"
+  },
+  "options_page": "options/options.html",
+  "permissions": [
+    "storage",
+    "userScripts"
+  ],
+  "host_permissions": [
+    "https://www.youtube.com/*",
+    "https://www.youtube-nocookie.com/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.youtube-nocookie.com/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start",
+      "world": "MAIN",
+      "js": [
+        "src/main.js"
+      ],
+      "css": [
+        "src/page.css"
+      ]
+    },
+    {
+      "matches": [
+        "https://www.youtube.com/*",
+        "https://www.youtube-nocookie.com/*"
+      ],
+      "all_frames": true,
+      "run_at": "document_start",
+      "js": [
+        "src/schema.js",
+        "src/bridge.js"
+      ]
+    }
+  ],
+  "commands": {
+    "options": {
+      "description": "Open the options page"
+    },
+    "theme-youtube": {
+      "description": "Theme: YouTube's own"
+    },
+    "theme-dark": {
+      "description": "Theme: always dark"
+    },
+    "theme-colors": {
+      "description": "Theme: my colours"
+    },
+    "focus-player": {
+      "description": "Focus the player"
+    },
+    "loop": {
+      "description": "Toggle loop"
+    },
+    "stop": {
+      "description": "Stop the video"
+    },
+    "reverse-playlist": {
+      "description": "Reverse the playlist"
+    },
+    "volume-booster": {
+      "description": "Toggle the volume booster"
+    },
+    "cards-end-screens": {
+      "description": "Toggle info cards and end screens"
+    },
+    "cinema-mode": {
+      "description": "Toggle cinema mode"
+    },
+    "size": {
+      "description": "Expand or shrink the player"
+    },
+    "center-player": {
+      "description": "Centre the player in the window"
+    },
+    "pop-up-player": {
+      "description": "Open the pop-up player"
+    },
+    "picture-in-picture": {
+      "description": "Toggle Picture-in-Picture"
+    },
+    "speed-minus": {
+      "description": "Slower"
+    },
+    "speed-plus": {
+      "description": "Faster"
+    },
+    "speed-default": {
+      "description": "Default speed"
+    },
+    "speed-normal": {
+      "description": "Normal speed"
+    },
+    "video-filters": {
+      "description": "Toggle video filters"
+    },
+    "flip-horizontally": {
+      "description": "Flip horizontally"
+    },
+    "flip-vertically": {
+      "description": "Flip vertically"
+    },
+    "screenshot": {
+      "description": "Take a screenshot"
+    },
+    "keyboard-shortcuts": {
+      "description": "YouTube's keyboard shortcuts"
+    },
+    "custom-script": {
+      "description": "Run the custom script"
+    },
+    "comments": {
+      "description": "Show or hide comments"
+    },
+    "related": {
+      "description": "Show or hide related videos"
+    },
+    "quality-highres": {
+      "description": "Quality: 4320p"
+    },
+    "quality-hd2880": {
+      "description": "Quality: 2880p"
+    },
+    "quality-hd2160": {
+      "description": "Quality: 2160p"
+    },
+    "quality-hd1440": {
+      "description": "Quality: 1440p"
+    },
+    "quality-hd1080": {
+      "description": "Quality: 1080p"
+    },
+    "quality-hd720": {
+      "description": "Quality: 720p"
+    },
+    "quality-large": {
+      "description": "Quality: 480p"
+    },
+    "quality-medium": {
+      "description": "Quality: 360p"
+    },
+    "quality-small": {
+      "description": "Quality: 240p"
+    },
+    "quality-tiny": {
+      "description": "Quality: 144p"
+    },
+    "quality-auto": {
+      "description": "Quality: auto"
+    }
+  }
+}

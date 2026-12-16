@@ -41,10 +41,12 @@ legend + * { clear: both; }
 .row label { font-weight: 500; cursor: pointer; }
 .row small { display: block; margin-top: 2px; color: var(--muted); font-size: 12.5px; font-weight: 400; max-width: 52ch; }
 
-select, input[type="number"], input[type="search"], textarea {
+select, input[type="number"], input[type="search"], input[type="text"], textarea {
   height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-solid); color: var(--text); font: 13px var(--font-sans);
 }
-select { width: 200px; flex: none; }
+select, input[type="text"] { width: 200px; flex: none; }
+.art { display: flex; align-items: center; gap: 10px; flex: none; }
+.art img { height: 34px; max-width: 160px; object-fit: contain; }
 input[type="number"] { width: 88px; flex: none; font-family: var(--font-mono); }
 input[type="search"] { width: 100%; }
 input::placeholder { color: var(--muted); opacity: 1; }

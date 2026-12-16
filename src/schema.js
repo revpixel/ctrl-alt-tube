@@ -6,7 +6,8 @@
   const num = (key, label, def, min, max, step = 1, extra) => ({ type: 'number', key, label, def, min, max, step, ...extra });
   const sel = (key, label, def, options, extra) => ({ type: 'select', key, label, def, options, ...extra });
   const color = (key, label, def) => ({ type: 'color', key, label, def });
-  const sub = (parent) => ({ parent });
+  const sub = (parent, when) => ({ parent, when });
+  const art = (key, label, from, help, extra) => ({ type: 'art', key, label, from, def: '', help, ...extra });
 
   const QUALITY = [['highres', 'Highest available'], ['hd2880', '2880p (5K)'], ['hd2160', '2160p (4K)'], ['hd1440', '1440p'],
     ['hd1080', '1080p'], ['hd720', '720p'], ['large', '480p'], ['medium', '360p'], ['small', '240p'], ['tiny', '144p'], ['auto', 'Auto']];
@@ -167,6 +168,16 @@
         color('colordim', 'Dimmed text', '#8f98bd'),
         b('blackbars', 'Keep the bars around videos black', true),
       ] },
+      { title: 'Logo', note: 'Replaces the YouTube logo at the top of the page. It still takes you to the homepage.', items: [
+        sel('logo', 'Show', 'auto', [['auto', 'Match the theme'], ['youtube', "YouTube's own"], ['full', 'CTRL-ALT-TUBE'], ['icon', 'Icon only'],
+          ['text', 'My text'], ['icontext', 'Icon and my text'], ['image', 'My image'], ['hidden', 'Nothing']],
+          { help: 'Match the theme shows CTRL-ALT-TUBE with the Cyberdyne palette, and YouTube’s own logo otherwise.' }),
+        art('logotext', 'My text', 'text', 'Up to 20 characters.', sub('logo', ['text', 'icontext'])),
+        art('logoimage', 'My image', 'file', 'Wide images with a transparent background work best. It is shrunk to fit, and never leaves your computer.', sub('logo', ['image'])),
+        sel('logocolor', 'Colour', 'theme', [['theme', 'From the theme'], ['custom', 'My colour']], sub('logo', ['auto', 'full', 'icon', 'text', 'icontext'])),
+        { ...color('logocustomcolor', 'My colour', '#38bdf8'), ...sub('logocolor', ['custom']) },
+        num('logosize', 'Size (%)', 100, 60, 150, 5, sub('logo', ['auto', 'full', 'icon', 'text', 'icontext', 'image'])),
+      ] },
       { title: 'Custom CSS', items: [
         b('customtheme', 'Apply my CSS', false),
         { type: 'code', key: 'customcss', label: 'CSS', def: '' },
@@ -218,6 +229,20 @@
   const ITEMS = SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.items));
   const DEFAULTS = Object.fromEntries(ITEMS.map((i) => [i.key, i.def]));
 
+  // Logo text and images are stored ready to show: "width/height|data URL", then "|the words" for text.
+  const ART = /^(\d+(?:\.\d+)?)\|(data:image\/(?:png|webp);base64,[A-Za-z0-9+/=]+)(?:\|(.{1,20}))?$/su;
+  const readArt = (v) => { const m = v.length < 600000 && ART.exec(v); return m && +m[1] > 0 ? { ratio: +m[1], url: m[2], text: m[3] || '' } : null; };
+
+  // Which pieces of the logo to draw. Nothing to draw (no text or image yet) leaves YouTube's own in place.
+  function logoParts(s) {
+    const mode = s.logo === 'auto' ? (s.theme === 'colors' && s.preset === 'Cyberdyne' ? 'full' : 'youtube') : s.logo;
+    if (mode === 'youtube') return [];
+    const key = { text: 'logotext', icontext: 'logotext', image: 'logoimage' }[mode];
+    if (key && !readArt(s[key])) return [];
+    const tint = s.logocolor === 'custom' ? ['logo-tint'] : [];
+    return ['logo', ...({ full: ['logo-icon', 'logo-word'], icon: ['logo-icon'], text: ['logo-text'], icontext: ['logo-icon', 'logo-text'], image: ['logo-image'], hidden: ['logo-hidden'] }[mode]), ...tint];
+  }
+
   // Keep only known keys with sane values, so a bad import can't break the pages.
   function clean(raw) {
     raw ||= {};
@@ -230,6 +255,7 @@
       else if (i.type === 'select') { const o = i.options.find(([x]) => String(x) === String(v)); if (o) out[i.key] = o[0]; }
       else if (i.type === 'color') { if (/^#[0-9a-f]{6}$/i.test(v)) out[i.key] = v; }
       else if (i.type === 'controls') { if (Array.isArray(v)) out[i.key] = CONTROLS.map(([id]) => id).filter((id) => v.includes(id)); }
+      else if (i.type === 'art') { if (typeof v === 'string' && readArt(v)) out[i.key] = v; }
       else if (typeof v === 'string') out[i.key] = v;
     }
     return out;
@@ -255,5 +281,5 @@
     return clean(m);
   }
 
-  globalThis.CAT = { SECTIONS, ITEMS, DEFAULTS, CONTROLS, PALETTES, PALETTE_KEYS, clean, importBackup };
+  globalThis.CAT = { SECTIONS, ITEMS, DEFAULTS, CONTROLS, PALETTES, PALETTE_KEYS, clean, importBackup, readArt, logoParts };
 })();

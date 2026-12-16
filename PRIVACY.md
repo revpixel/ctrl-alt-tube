@@ -8,8 +8,8 @@ CTRL-ALT-TUBE works entirely in your browser. It never sends your data to the de
 
 | Data | Why | Where it's kept | How long |
 |---|---|---|---|
-| **Your settings**, including any custom CSS or custom script you write | So your choices are remembered | Chrome's extension storage on your device | Until you change them or remove the extension |
-| **A copy of your settings**, without the custom CSS and script | The player needs them before the page has loaded | YouTube's local storage in your browser | Until you clear YouTube's site data |
+| **Your settings**, including any custom CSS, custom script, logo text or logo image you add | So your choices are remembered | Chrome's extension storage on your device | Until you change them or remove the extension |
+| **A copy of your settings**, without the custom CSS, script, and logo text and image | The player needs them before the page has loaded | YouTube's local storage in your browser | Until you clear YouTube's site data |
 | **The YouTube page you're viewing** | To hide, restyle and control the parts you chose | Not kept | Only while the page is open |
 
 YouTube's own page can read that copy of your settings. It contains only option values, such as "hide Shorts: on".

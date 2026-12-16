@@ -24,6 +24,7 @@ function field(i) {
   const row = el('div', { className: 'row' + (i.parent ? ' sub' : '') });
   row.dataset.key = i.key;
   if (i.parent) row.dataset.parent = i.parent;
+  if (i.when) row.dataset.when = i.when.join(' ');
 
   if (i.type === 'bool') {
     const c = el('input', { type: 'checkbox', className: 'switch', id, checked: S[i.key] });
@@ -53,6 +54,33 @@ function field(i) {
     b.onclick = () => save({ [i.key]: t.value });
     row.className += ' block';
     row.append(label, t, el('div', { className: 'buttons' }, b));
+  } else if (i.type === 'art') {
+    const now = CAT.readArt(S[i.key]);
+    const box = el('div', { className: 'art' });
+    if (i.from === 'text') {
+      const t = el('input', { type: 'text', id, maxLength: 20, value: now?.text || '', placeholder: 'LilyTube', spellcheck: false });
+      t.onchange = async () => save({ [i.key]: await drawText(t.value.trim()) });
+      box.append(t);
+    } else {
+      const file = el('input', { type: 'file', id, accept: 'image/*', hidden: true });
+      const pick = el('button', { type: 'button', className: 'btn', textContent: now ? 'Change' : 'Choose image' });
+      pick.onclick = () => file.click();
+      file.onchange = async () => {
+        if (!file.files[0]) return;
+        let art;
+        try { art = await shrinkImage(file.files[0]); } catch { return say("That file isn't an image Chrome can read"); }
+        await save({ [i.key]: art });
+        row.replaceWith(field(i));
+        syncParents();
+      };
+      if (now) {
+        const drop = el('button', { type: 'button', className: 'btn ghost', textContent: 'Remove' });
+        drop.onclick = async () => { await save({ [i.key]: '' }); row.replaceWith(field(i)); syncParents(); };
+        box.append(el('img', { src: now.url, alt: 'Your logo' }), drop);
+      }
+      box.append(pick, file);
+    }
+    row.append(label, box);
   } else if (i.type === 'controls') {
     const box = el('div', { className: 'checks' });
     for (const [cid, name] of CAT.CONTROLS) {
@@ -66,12 +94,45 @@ function field(i) {
   return row;
 }
 
-// Options that depend on another one are dimmed and disabled while it is off.
+// Logo art is drawn here once, at three times its size in the header, so YouTube only ever gets a small finished picture.
+const toArt = (canvas, text) => `${+(canvas.width / canvas.height).toFixed(3)}|${canvas.toDataURL('image/webp', 0.92)}${text ? '|' + text : ''}`;
+async function drawText(text) {
+  if (!text) return '';
+  const font = '700 60px "Space Grotesk", system-ui, sans-serif';
+  await document.fonts.load(font, text);
+  const canvas = document.createElement('canvas');
+  const c = canvas.getContext('2d');
+  c.font = font;
+  canvas.width = Math.ceil(c.measureText(text).width) + 8;
+  canvas.height = 84;
+  Object.assign(c, { font, textBaseline: 'middle', fillStyle: '#fff' });
+  c.fillText(text, 4, 44);
+  return toArt(canvas, text);
+}
+async function shrinkImage(file) {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  try {
+    await img.decode();
+    const w = img.naturalWidth || 300, h = img.naturalHeight || 150;
+    const k = Math.min(162 / h, 780 / w, file.type === 'image/svg+xml' ? Infinity : 1);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(w * k));
+    canvas.height = Math.max(1, Math.round(h * k));
+    const c = canvas.getContext('2d');
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return toArt(canvas);
+  } finally { URL.revokeObjectURL(img.src); }
+}
+
+// Options that depend on another one are dimmed and disabled while it is off, or set to something they don't apply to.
 function syncParents() {
   for (const r of document.querySelectorAll('[data-parent]')) {
-    const off = S[r.dataset.parent] === false;
+    const now = S[r.dataset.parent];
+    const off = r.dataset.when ? !r.dataset.when.split(' ').includes(now) : now === false;
     r.classList.toggle('off', off);
-    for (const c of r.querySelectorAll('input, select')) c.disabled = off;
+    for (const c of r.querySelectorAll('input, select, button')) c.disabled = off;
   }
 }
 
@@ -130,7 +191,7 @@ $('file').onchange = async () => {
   render();
 };
 $('reset').onclick = async () => {
-  if (!confirm('Reset every option, including your CSS and script? This can’t be undone.')) return;
+  if (!confirm('Reset every option, including your CSS, script and logo? This can’t be undone.')) return;
   await save(CAT.DEFAULTS, 'Options reset');
   render();
 };

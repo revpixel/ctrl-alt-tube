@@ -69,6 +69,51 @@ try {
   check('search shelves recognised', labels.map((l) => l[0]).join() === 'newchannels,latestposts,latestvideos,watched,foryou,alsowatched,related,alsosearch,exploremore,topic,', labels);
   check('search shelves follow settings', labels.map((l) => +l[1]).join('') === '01100000001', labels.map((l) => +l[1]).join(''));
 
+  // ---- logo
+  const logo = () => page.evaluate(() => {
+    const a = document.querySelector('ytd-masthead #logo a#logo'), r = a.getBoundingClientRect();
+    const part = (p) => { const c = getComputedStyle(a, p); return c.content === 'none' || c.display === 'none' ? 0 : Math.round(parseFloat(c.width)); };
+    return { own: a.querySelector('ytd-logo').getBoundingClientRect().width > 0, icon: part('::before'), name: part('::after'), color: getComputedStyle(a, '::after').backgroundColor, w: Math.round(r.width), right: Math.round(r.right), search: Math.round(document.querySelector('ytd-masthead #center').getBoundingClientRect().left) };
+  });
+  const tryLogo = async (o, name) => { await set(o); await wait(350); if (shots) await page.screenshot({ path: join(shots, `logo-${name}.png`), clip: { x: 0, y: 0, width: 620, height: 56 } }); return logo(); };
+  let l = await tryLogo({}, 'default');
+  check('logo: ours with the Cyberdyne palette', !l.own && l.icon > 20 && l.name > 100 && l.right <= l.search, l);
+  l = await tryLogo({ preset: 'Forest' }, 'other-palette');
+  check("logo: YouTube's own with other palettes", l.own && !l.icon && !l.name, l);
+  l = await tryLogo({ logo: 'full' }, 'full');
+  check('logo: ours can be chosen with any palette', !l.own && l.icon && l.name, l);
+  l = await tryLogo({ logo: 'icon', logocolor: 'custom', logocustomcolor: '#ff69b4', logosize: 130 }, 'icon');
+  check('logo: icon only', !l.own && l.icon > 30 && !l.name, l);
+  l = await tryLogo({ logo: 'text', logotext: '', logosize: 100 }, 'no-text');
+  check("logo: YouTube's own until there is text", l.own, l);
+  const typed = async (text) => { await opt.bringToFront(); await opt.evaluate((t) => { render(); const i = document.getElementById('o-logotext'); i.value = t; i.dispatchEvent(new Event('change')); }, text); await wait(600); await page.bringToFront(); };
+  await typed('LilyTube');
+  l = await tryLogo({}, 'text');
+  check('logo: my text, in my colour', !l.own && !l.icon && l.name > 60 && l.color === 'rgb(255, 105, 180)', l);
+  l = await tryLogo({ logo: 'icontext', logocolor: 'theme' }, 'icontext');
+  check('logo: icon and my text', !l.own && l.icon && l.name > 60 && l.color === 'rgb(232, 235, 250)', l);
+  await set({ logo: 'image' });
+  await opt.evaluate(() => render());
+  await (await opt.$('#o-logoimage')).uploadFile(join(root, 'icons', 'icon.svg'));
+  await wait(900);
+  l = await tryLogo({}, 'image');
+  check('logo: my image', !l.own && !l.icon && l.name === 36, l);
+  await shot(opt, 'options-logo');
+  const kept = await opt.evaluate(() => ({ round: JSON.stringify(CAT.importBackup(JSON.parse(JSON.stringify({ app: 'CTRL-ALT-TUBE', settings: S })), CAT.DEFAULTS)) === JSON.stringify(S), bad: CAT.clean({ logoimage: '1|data:image/svg+xml;base64,AAAA' }).logoimage + CAT.clean({ logoimage: '1|https://example.com/x.png' }).logoimage, size: S.logoimage.length }));
+  check('logo: survives a backup, rejects anything but a finished picture', kept.round && kept.bad === '' && kept.size < 100000, kept);
+  check("logo: text and image stay out of YouTube's storage", await page.evaluate(() => !/data:image|LilyTube/.test(localStorage.getItem('ctrl-alt-tube'))));
+  l = await tryLogo({ logo: 'hidden' }, 'hidden');
+  check('logo: nothing', !l.own && l.w === 0, l);
+  await set({ logo: 'auto', logotext: '', logoimage: '', preset: 'Cyberdyne' });
+  await page.setViewport({ width: 720, height: 900 });
+  await wait(500);
+  l = await logo();
+  check('logo: icon alone in a narrow window', l.icon && !l.name && l.right <= l.search, l);
+  await page.setViewport({ width: 1600, height: 1000 });
+  await Promise.all([page.waitForNavigation({ timeout: 5000 }).catch(() => {}), page.click('ytd-masthead #logo a#logo')]);
+  await wait(2500);
+  check('logo: still goes to the homepage', new URL(page.url()).pathname === '/', page.url());
+
   // ---- watch
   await page.goto('https://www.youtube.com/watch?v=aqz-KE-bpKQ', { waitUntil: 'domcontentloaded' });
   await page.bringToFront();

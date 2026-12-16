@@ -4,11 +4,17 @@
   const root = document.documentElement;
   const send = (name, data) => document.dispatchEvent(new CustomEvent(name, { detail: JSON.stringify(data) }));
   let customStyle;
+  const logoStyle = document.createElement('style');
 
   function push(raw) {
-    // The page itself can read what main.js gets, so the custom code stays on this side.
-    const { customcss, customscript, customtheme, ...rest } = CAT.clean(raw);
-    send('ctrl-alt-tube-settings', rest);
+    // main.js keeps a copy of what it gets in YouTube's storage, so the custom code and logo stay on this side.
+    const s = CAT.clean(raw);
+    const { customcss, customscript, customtheme, logotext, logoimage, ...rest } = s;
+    const parts = CAT.logoParts(s);
+    const art = parts.includes('logo-image') ? CAT.readArt(logoimage) : parts.includes('logo-text') ? CAT.readArt(logotext) : null;
+    logoStyle.textContent = art ? `:root{--cat-logo-art:url("${art.url}");--cat-logo-ratio:${art.ratio}}` : '';
+    if (art && !logoStyle.isConnected) (document.head || root).append(logoStyle);
+    send('ctrl-alt-tube-settings', { ...rest, logo: parts });
     customStyle?.remove();
     if (customtheme && customcss) {
       customStyle = document.createElement('style');

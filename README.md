@@ -17,7 +17,7 @@ Part of [Cyberdyne Network](https://cyberdynenetwork.com/).
 | **Declutter** | Removes Shorts, promoted videos in feeds and search, banners, popups, news, AI summaries and unwanted search shelves. Every one has its own switch. |
 | **Control** | Picks the quality, speed and volume for you, turns autoplay off, stops background tabs from playing, and changes speed or volume with the mouse wheel. |
 | **Resize** | Theater mode by default, a wider player, a mini player while you read comments, a pop-up player, and your choice of videos per row. |
-| **Restyle** | A Cyberdyne theme and more than 60 other palettes, your own colours, custom CSS and video filters. |
+| **Restyle** | A Cyberdyne theme and more than 60 other palettes, your own colours, your own logo in place of YouTube’s, custom CSS and video filters. |
 
 Buttons in the player, shown only if you want them:
 
@@ -51,7 +51,7 @@ CTRL-ALT-TUBE makes no network requests of its own and collects nothing. Your se
 - Ads that play inside videos are not blocked. Promoted videos and banners around them are hidden.
 - Search shelves and news sections are recognised by their English titles, so those options need YouTube in English.
 - YouTube changes often. If something hidden comes back, please report it.
-- YouTube's page can read your saved options, because the player needs them before the page loads. Custom CSS and custom scripts are kept out of that copy.
+- YouTube's page can read your saved options, because the player needs them before the page loads. Custom CSS, custom scripts and your own logo are kept out of that copy.
 
 ## Install
 

@@ -135,6 +135,35 @@ html[cat-mini] #movie_player .html5-video-container, html[cat-mini] #movie_playe
 .cat-toast.cat-show { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .cat-panel, .cat-toast, .cat-bar { transition: none !important; } }
 
+/* ---------- logo ---------- */
+/* The pieces are masks, so their colour can follow the theme. Text and images come from bridge.js as --cat-logo-art. */
+html[cat~="logo"] { --cat-logo-mark: linear-gradient(135deg, #38bdf8, #a78bfa); --cat-logo-name: #0f0f0f; }
+html[cat~="logo"][dark] { --cat-logo-name: #f1f1f1; }
+html[cat~="logo"][cat~="themecolors"] { --cat-logo-mark: var(--cat-accent); --cat-logo-name: var(--cat-text); }
+html[cat~="logo"][cat~="cyberdyne"] { --cat-logo-mark: linear-gradient(135deg, #38bdf8, #a78bfa); }
+html[cat~="logo"][cat~="logo-tint"] { --cat-logo-mark: var(--cat-logo-color); --cat-logo-name: var(--cat-logo-color); }
+html[cat~="logo"] ytd-topbar-logo-renderer :is(#logo > *, #country-code),
+html[cat~="logo-hidden"] ytd-topbar-logo-renderer #logo { display: none !important; }
+html[cat~="logo"]:not([cat~="logo-hidden"]) ytd-topbar-logo-renderer #logo { display: flex !important; align-items: center; gap: 9px; height: 56px; padding: 0 16px; }
+html[cat~="logo-icon"] ytd-topbar-logo-renderer #logo::before {
+  content: ""; flex: none; height: calc(25px * var(--cat-logo-size, 1)); aspect-ratio: 90 / 84; background: var(--cat-logo-mark);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='19 21 90 84' fill='none' stroke='%23000' stroke-width='9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='25' y='27' width='78' height='54' rx='14'/%3E%3Cpath fill='%23000' stroke-width='5' d='M56 43.5v21l19-10.5z'/%3E%3Cpath d='M26 99h16M56 99h16M86 99h16'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html[cat~="logo-word"] ytd-topbar-logo-renderer #logo::after {
+  content: ""; flex: none; height: calc(13px * var(--cat-logo-size, 1)); aspect-ratio: 194 / 19; background: var(--cat-logo-name);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1.5 -1.5 194 19' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath transform='translate(0)' d='M11 4.5A5 5 0 0 0 6 0H5a5 5 0 0 0-5 5v6a5 5 0 0 0 5 5h1a5 5 0 0 0 5-4.5'/%3E%3Cpath transform='translate(16.5)' d='M0 0h11M5.5 0v16'/%3E%3Cpath transform='translate(33)' d='M0 16V0h6.5a4.5 4.5 0 0 1 0 9H0M6 9l5 7'/%3E%3Cpath transform='translate(49.5)' d='M0 0v16h9'/%3E%3Cpath transform='translate(64)' d='M0 8h5'/%3E%3Cpath transform='translate(74.5)' d='M0 16L5.5 0 11 16M2 11h7'/%3E%3Cpath transform='translate(91)' d='M0 0v16h9'/%3E%3Cpath transform='translate(105.5)' d='M0 0h11M5.5 0v16'/%3E%3Cpath transform='translate(122)' d='M0 8h5'/%3E%3Cpath transform='translate(132.5)' d='M0 0h11M5.5 0v16'/%3E%3Cpath transform='translate(149)' d='M0 0v11a5 5 0 0 0 5 5h1a5 5 0 0 0 5-5V0'/%3E%3Cpath transform='translate(165.5)' d='M0 0h6.5a4 4 0 0 1 0 8H0M6.5 8a4 4 0 0 1 0 8H0V0'/%3E%3Cpath transform='translate(182)' d='M9 0H0v16h9M0 8h8'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+html[cat~="logo-text"] ytd-topbar-logo-renderer #logo::after {
+  content: ""; flex: none; height: calc(28px * var(--cat-logo-size, 1)); aspect-ratio: var(--cat-logo-ratio); max-width: 260px; background: var(--cat-logo-name);
+  mask: var(--cat-logo-art) left center / contain no-repeat;
+}
+html[cat~="logo-image"] ytd-topbar-logo-renderer #logo::after {
+  content: ""; flex: none; height: calc(36px * var(--cat-logo-size, 1)); aspect-ratio: var(--cat-logo-ratio); max-width: 260px;
+  background: var(--cat-logo-art) left center / contain no-repeat;
+}
+/* Narrow windows: the search box needs the room more than the name does. */
+@media (max-width: 800px) { html[cat~="logo-icon"] ytd-topbar-logo-renderer #logo::after { display: none; } }
+
 /* ---------- theme ---------- */
 /* YouTube's own colour variables are swapped in main.js (paint); these are the parts that don't use them. */
 html[cat~="themecolors"] a.ytAttributedStringLink:not(.ytAttributedStringLinkInheritColor) { color: var(--cat-accent) !important; }

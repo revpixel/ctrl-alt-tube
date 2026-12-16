@@ -87,10 +87,13 @@
     if (S.theme === 'colors') tokens.push('themecolors', ...(S.preset === 'Cyberdyne' ? ['cyberdyne'] : []));
     if (S.gridvideos || S.gridchannelvideos) tokens.push('customrows');
     if (POPUP) tokens.push('popup');
+    if (Array.isArray(S.logo)) tokens.push(...S.logo);
     root.setAttribute('cat', tokens.join(' '));
 
     if (S.theme !== 'off') root.setAttribute('dark', '');
     for (const k of ['accent', 'background', 'second', 'hover', 'text', 'dim']) root.style.setProperty('--cat-' + k, S['color' + k]);
+    root.style.setProperty('--cat-logo-color', S.logocustomcolor);
+    root.style.setProperty('--cat-logo-size', (S.logosize || 100) / 100);
 
     const rule = (sel, prop, n) => (n ? `${sel}{--ytd-rich-grid-${prop}:${n} !important}` : '');
     const notCh = 'ytd-browse:not([page-subtype="channels"]) ytd-rich-grid-renderer';

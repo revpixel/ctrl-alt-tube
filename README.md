@@ -55,7 +55,7 @@ CTRL-ALT-TUBE makes no network requests of its own and collects nothing. Your se
 
 ## Install
 
-The Chrome Web Store listing is coming soon.
+The Chrome Web Store listing is coming soon-ish.
 
 **From source:**
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1
+
+- The "Local only" and "Part of Cyberdyne Network" labels on the options page are now status pills, matching cyberdynenetwork.com.
+- The cards on the options page are solid, so the background grid no longer shows through.
+- Opening Shorts as regular videos, or blocking them, is more reliable: the redirect is asked for once, and again if it did not go through.
+
 ## 1.2.0
 
 - New logo options, under Theme and filters: replace the YouTube logo with CTRL-ALT-TUBE, just the icon, your own text, your own image, your image and text together, or nothing. The colour can follow the theme or be your own, and the size can be changed.

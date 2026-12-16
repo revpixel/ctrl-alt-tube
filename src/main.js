@@ -148,11 +148,19 @@
 
   // ---------------------------------------------------------------- Shorts
 
+  // Asked for once, since a second request cancels the first, then again if the page is still here.
+  let left = 0;
+  function leave(url) {
+    if (Date.now() - left < 1500) return;
+    left = Date.now();
+    location.replace(url);
+    setTimeout(handleShorts, 1600);
+  }
   function handleShorts() {
     const id = /^\/shorts\/([\w-]+)/.exec(location.pathname)?.[1];
     if (!S || window !== top || !location.pathname.startsWith('/shorts')) return;
-    if (S.preventShorts) location.replace('/');
-    else if (S.convertshorts && id) location.replace('/watch?v=' + id);
+    if (S.preventShorts) leave('/');
+    else if (S.convertshorts && id) leave('/watch?v=' + id);
   }
   document.addEventListener('click', (e) => {
     if (!S?.convertshorts || S.preventShorts || e.button || e.ctrlKey || e.metaKey || e.shiftKey) return;

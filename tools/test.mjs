@@ -97,7 +97,13 @@ try {
   await (await opt.$('#o-logoimage')).uploadFile(join(root, 'icons', 'icon.svg'));
   await wait(900);
   l = await tryLogo({}, 'image');
-  check('logo: my image', !l.own && !l.icon && l.name === 36, l);
+  check('logo: my image', !l.own && l.icon === 36 && !l.name, l);
+  l = await tryLogo({ logo: 'imagetext' }, 'imagetext');
+  check('logo: my image and my text', !l.own && l.icon === 36 && l.name > 60 && l.right <= l.search, l);
+  const image = await opt.evaluate(() => S.logoimage);
+  l = await tryLogo({ logoimage: '' }, 'imagetext-no-image');
+  check('logo: just the text until there is an image', !l.own && !l.icon && l.name > 60, l);
+  await set({ logoimage: image });
   await shot(opt, 'options-logo');
   const kept = await opt.evaluate(() => ({ round: JSON.stringify(CAT.importBackup(JSON.parse(JSON.stringify({ app: 'CTRL-ALT-TUBE', settings: S })), CAT.DEFAULTS)) === JSON.stringify(S), bad: CAT.clean({ logoimage: '1|data:image/svg+xml;base64,AAAA' }).logoimage + CAT.clean({ logoimage: '1|https://example.com/x.png' }).logoimage, size: S.logoimage.length }));
   check('logo: survives a backup, rejects anything but a finished picture', kept.round && kept.bad === '' && kept.size < 100000, kept);
@@ -105,6 +111,9 @@ try {
   l = await tryLogo({ logo: 'hidden' }, 'hidden');
   check('logo: nothing', !l.own && l.w === 0, l);
   await set({ logo: 'auto', logotext: '', logoimage: '', preset: 'Cyberdyne' });
+  const clear = [];
+  for (const width of [1280, 1000, 820]) { await page.setViewport({ width, height: 900 }); await wait(400); l = await logo(); clear.push(l.search - l.right); }
+  check('logo: never under the search box', clear.every((x) => x >= 0), clear);
   await page.setViewport({ width: 720, height: 900 });
   await wait(500);
   l = await logo();

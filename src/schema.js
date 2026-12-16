@@ -170,13 +170,13 @@
       ] },
       { title: 'Logo', note: 'Replaces the YouTube logo at the top of the page. It still takes you to the homepage.', items: [
         sel('logo', 'Show', 'auto', [['auto', 'Match the theme'], ['youtube', "YouTube's own"], ['full', 'CTRL-ALT-TUBE'], ['icon', 'Icon only'],
-          ['text', 'My text'], ['icontext', 'Icon and my text'], ['image', 'My image'], ['hidden', 'Nothing']],
+          ['text', 'My text'], ['icontext', 'Icon and my text'], ['image', 'My image'], ['imagetext', 'My image and my text'], ['hidden', 'Nothing']],
           { help: 'Match the theme shows CTRL-ALT-TUBE with the Cyberdyne palette, and YouTube’s own logo otherwise.' }),
-        art('logotext', 'My text', 'text', 'Up to 20 characters.', sub('logo', ['text', 'icontext'])),
-        art('logoimage', 'My image', 'file', 'Best as a PNG, SVG or WebP with a transparent background. Recommended size: 160 × 160 px for an icon, or 160 px tall and up to 640 px wide for a logo. Larger images are shrunk to fit. It never leaves your computer.', sub('logo', ['image'])),
-        sel('logocolor', 'Colour', 'theme', [['theme', 'From the theme'], ['custom', 'My colour']], sub('logo', ['auto', 'full', 'icon', 'text', 'icontext'])),
+        art('logotext', 'My text', 'text', 'Up to 20 characters.', sub('logo', ['text', 'icontext', 'imagetext'])),
+        art('logoimage', 'My image', 'file', 'Best as a PNG, SVG or WebP with a transparent background. Recommended size: 160 × 160 px for an icon, or 160 px tall and up to 640 px wide for a logo. Larger images are shrunk to fit. It never leaves your computer.', sub('logo', ['image', 'imagetext'])),
+        sel('logocolor', 'Colour', 'theme', [['theme', 'From the theme'], ['custom', 'My colour']], sub('logo', ['auto', 'full', 'icon', 'text', 'icontext', 'imagetext'])),
         { ...color('logocustomcolor', 'My colour', '#38bdf8'), ...sub('logocolor', ['custom']) },
-        num('logosize', 'Size (%)', 100, 60, 150, 5, sub('logo', ['auto', 'full', 'icon', 'text', 'icontext', 'image'])),
+        num('logosize', 'Size (%)', 100, 60, 150, 5, sub('logo', ['auto', 'full', 'icon', 'text', 'icontext', 'image', 'imagetext'])),
       ] },
       { title: 'Custom CSS', items: [
         b('customtheme', 'Apply my CSS', false),
@@ -237,10 +237,12 @@
   function logoParts(s) {
     const mode = s.logo === 'auto' ? (s.theme === 'colors' && s.preset === 'Cyberdyne' ? 'full' : 'youtube') : s.logo;
     if (mode === 'youtube') return [];
-    const key = { text: 'logotext', icontext: 'logotext', image: 'logoimage' }[mode];
-    if (key && !readArt(s[key])) return [];
+    const text = readArt(s.logotext) ? ['logo-text'] : [];
+    const image = readArt(s.logoimage) ? ['logo-image'] : [];
+    const parts = { full: ['logo-icon', 'logo-word'], icon: ['logo-icon'], text, icontext: text.length ? ['logo-icon', ...text] : [], image, imagetext: [...image, ...text], hidden: ['logo-hidden'] }[mode];
+    if (!parts.length) return [];
     const tint = s.logocolor === 'custom' ? ['logo-tint'] : [];
-    return ['logo', ...({ full: ['logo-icon', 'logo-word'], icon: ['logo-icon'], text: ['logo-text'], icontext: ['logo-icon', 'logo-text'], image: ['logo-image'], hidden: ['logo-hidden'] }[mode]), ...tint];
+    return ['logo', ...parts, ...tint];
   }
 
   // Keep only known keys with sane values, so a bad import can't break the pages.

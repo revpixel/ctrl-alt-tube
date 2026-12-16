@@ -11,9 +11,11 @@
     const s = CAT.clean(raw);
     const { customcss, customscript, customtheme, logotext, logoimage, ...rest } = s;
     const parts = CAT.logoParts(s);
-    const art = parts.includes('logo-image') ? CAT.readArt(logoimage) : parts.includes('logo-text') ? CAT.readArt(logotext) : null;
-    logoStyle.textContent = art ? `:root{--cat-logo-art:url("${art.url}");--cat-logo-ratio:${art.ratio}}` : '';
-    if (art && !logoStyle.isConnected) (document.head || root).append(logoStyle);
+    logoStyle.textContent = [['text', logotext], ['image', logoimage]].filter(([k]) => parts.includes('logo-' + k)).map(([k, v]) => {
+      const { url, ratio } = CAT.readArt(v);
+      return `:root{--cat-logo-${k}:url("${url}");--cat-logo-${k}-ratio:${ratio}}`;
+    }).join('');
+    if (logoStyle.textContent && !logoStyle.isConnected) (document.head || root).append(logoStyle);
     send('ctrl-alt-tube-settings', { ...rest, logo: parts });
     customStyle?.remove();
     if (customtheme && customcss) {

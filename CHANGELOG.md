@@ -2,7 +2,7 @@
 
 ## 1.2.0
 
-- New logo options, under Theme and filters: replace the YouTube logo with CTRL-ALT-TUBE, just the icon, your own text, your own image, or nothing. The colour can follow the theme or be your own, and the size can be changed.
+- New logo options, under Theme and filters: replace the YouTube logo with CTRL-ALT-TUBE, just the icon, your own text, your own image, your image and text together, or nothing. The colour can follow the theme or be your own, and the size can be changed.
 - With the Cyberdyne palette, the CTRL-ALT-TUBE logo is on by default. Other palettes keep YouTube's own logo unless you choose another.
 
 ## 1.1.1

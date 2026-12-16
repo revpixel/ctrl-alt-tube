@@ -173,7 +173,7 @@
           ['text', 'My text'], ['icontext', 'Icon and my text'], ['image', 'My image'], ['hidden', 'Nothing']],
           { help: 'Match the theme shows CTRL-ALT-TUBE with the Cyberdyne palette, and YouTube’s own logo otherwise.' }),
         art('logotext', 'My text', 'text', 'Up to 20 characters.', sub('logo', ['text', 'icontext'])),
-        art('logoimage', 'My image', 'file', 'Wide images with a transparent background work best. It is shrunk to fit, and never leaves your computer.', sub('logo', ['image'])),
+        art('logoimage', 'My image', 'file', 'Best as a PNG, SVG or WebP with a transparent background. Recommended size: 160 × 160 px for an icon, or 160 px tall and up to 640 px wide for a logo. Larger images are shrunk to fit. It never leaves your computer.', sub('logo', ['image'])),
         sel('logocolor', 'Colour', 'theme', [['theme', 'From the theme'], ['custom', 'My colour']], sub('logo', ['auto', 'full', 'icon', 'text', 'icontext'])),
         { ...color('logocustomcolor', 'My colour', '#38bdf8'), ...sub('logocolor', ['custom']) },
         num('logosize', 'Size (%)', 100, 60, 150, 5, sub('logo', ['auto', 'full', 'icon', 'text', 'icontext', 'image'])),

@@ -1,6 +1,6 @@
 # CTRL-ALT-TUBE privacy policy
 
-_Last updated: 15 December 2026_
+_Last updated: 17 December 2026_
 
 CTRL-ALT-TUBE works entirely in your browser. It never sends your data to the developer or to anyone else. There are no CTRL-ALT-TUBE servers, accounts or analytics. It doesn't sell, share or transfer user data.
 
@@ -8,13 +8,13 @@ CTRL-ALT-TUBE works entirely in your browser. It never sends your data to the de
 
 | Data | Why | Where it's kept | How long |
 |---|---|---|---|
-| **Your settings**, including any custom CSS, custom script, logo text or logo image you add | So your choices are remembered | Chrome's extension storage on your device | Until you change them or remove the extension |
-| **A copy of your settings**, without the custom CSS, script, and logo text and image | The player needs them before the page has loaded | YouTube's local storage in your browser | Until you clear YouTube's site data |
+| **Your settings**, including any blocked channels and keywords, settings saved for single channels, positions you save in videos, custom CSS, custom script, logo text or logo image you add | So your choices are remembered | Chrome's extension storage on your device | Until you change them or remove the extension |
+| **A copy of your settings**, without the block lists, saved channels, saved positions, custom CSS, script, and logo text and image | The player needs them before the page has loaded | YouTube's local storage in your browser | Until you clear YouTube's site data |
 | **The YouTube page you're viewing** | To hide, restyle and control the parts you chose | Not kept | Only while the page is open |
 
 YouTube's own page can read that copy of your settings. It contains only option values, such as "hide Shorts: on".
 
-CTRL-ALT-TUBE keeps no record of what you watch, search for or click.
+CTRL-ALT-TUBE keeps no record of what you watch, search for or click. The only channels it remembers are the ones you choose to block or save settings for, and the only videos are ones where you click to save your place. For those it keeps the video's ID and the time, until you clear them.
 
 ## Network
 
@@ -25,7 +25,7 @@ If you add custom CSS or a custom script, that code is yours and can do whatever
 ## Files
 
 - **Screenshot** saves the current video frame to your computer.
-- **Export** saves your settings to a file on your computer, including custom CSS and scripts.
+- **Export** saves your settings to a file on your computer, including block lists, saved channels, saved positions, custom CSS and scripts.
 
 Neither is sent anywhere.
 

@@ -4,7 +4,7 @@
   "description": "Dev tooling for CTRL-ALT-TUBE. The extension itself has no dependencies.",
   "license": "MIT",
   "scripts": {
-    "test": "node tools/test.mjs",
+    "test": "node tools/test.mjs && node tools/test-blocking.mjs && node tools/test-channels.mjs && node tools/test-places.mjs && node tools/test-order.mjs && node tools/test-seek.mjs",
     "icons": "node tools/make-icons.mjs",
     "manifest": "node tools/make-manifest.mjs",
     "package": "node tools/package.mjs"

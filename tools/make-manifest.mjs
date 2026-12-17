@@ -10,7 +10,8 @@ const commands = {
   'picture-in-picture': 'Toggle Picture-in-Picture', 'speed-minus': 'Slower', 'speed-plus': 'Faster', 'speed-default': 'Default speed',
   'speed-normal': 'Normal speed', 'video-filters': 'Toggle video filters', 'flip-horizontally': 'Flip horizontally',
   'flip-vertically': 'Flip vertically', screenshot: 'Take a screenshot', 'keyboard-shortcuts': "YouTube's keyboard shortcuts",
-  'custom-script': 'Run the custom script', comments: 'Show or hide comments', related: 'Show or hide related videos',
+  'remember-place': 'Remember My Place: save or update', 'forget-place': 'Remember My Place: clear',
+  'channel-settings': 'Channel settings for the current video', 'block-channel': 'Block the channel of the current video', 'custom-script': 'Run the custom script', comments: 'Show or hide comments', related: 'Show or hide related videos',
 };
 for (const [q, n] of [['highres', '4320p'], ['hd2880', '2880p'], ['hd2160', '2160p'], ['hd1440', '1440p'], ['hd1080', '1080p'], ['hd720', '720p'],
   ['large', '480p'], ['medium', '360p'], ['small', '240p'], ['tiny', '144p'], ['auto', 'auto']]) commands['quality-' + q] = 'Quality: ' + n;
@@ -19,7 +20,7 @@ const icons = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `icons/${s}.pn
 writeFileSync(new URL('../manifest.json', import.meta.url), JSON.stringify({
   manifest_version: 3,
   name: 'CTRL-ALT-TUBE',
-  version: '1.2.1',
+  version: '1.3.0',
   minimum_chrome_version: '135',
   description: 'Take Control. Delete the Distractions. Declutter YouTube and get better player controls.',
   icons,
@@ -30,7 +31,7 @@ writeFileSync(new URL('../manifest.json', import.meta.url), JSON.stringify({
   host_permissions: matches,
   content_scripts: [
     { matches, all_frames: true, run_at: 'document_start', world: 'MAIN', js: ['src/main.js'], css: ['src/page.css'] },
-    { matches, all_frames: true, run_at: 'document_start', js: ['src/schema.js', 'src/bridge.js'] },
+    { matches, all_frames: true, run_at: 'document_start', js: ['src/schema.js', 'src/controls.js', 'src/bridge.js'], css: ['src/controls.css'] },
   ],
   commands: Object.fromEntries(Object.entries(commands).map(([k, description]) => [k, { description }])),
 }, null, 2) + '\n');

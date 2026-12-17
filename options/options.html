@@ -6,6 +6,7 @@
   <title>CTRL-ALT-TUBE · Options</title>
   <link rel="icon" href="../icons/32.png">
   <link rel="stylesheet" href="../src/theme.css">
+  <link rel="stylesheet" href="../src/controls.css">
   <link rel="stylesheet" href="options.css">
 </head>
 <body>
@@ -24,6 +25,15 @@
       <main>
         <div id="sections"></div>
         <p id="none" hidden>No options match. Try a shorter word.</p>
+        <section id="channels">
+          <h2>Channel settings</h2>
+          <fieldset>
+            <legend>Saved channels</legend>
+            <p class="note">Settings you saved for single channels. Everything else follows your global settings. To add a channel, open one of its videos and choose Channel settings from the player buttons.</p>
+            <div id="saved"></div>
+            <div class="buttons" id="forget" hidden><button class="btn ghost" type="button">Clear all channels</button></div>
+          </fieldset>
+        </section>
         <section id="backup">
           <h2>Backup and shortcuts</h2>
           <fieldset>
@@ -47,7 +57,15 @@
     <footer><span class="pill"><span class="dot" aria-hidden="true"></span><span>Part of <a href="https://cyberdynenetwork.com/" target="_blank" rel="noopener">Cyberdyne Network</a></span></span></footer>
   </div>
   <p id="status" role="status"></p>
+  <dialog id="reorder" aria-labelledby="reorder-title" aria-describedby="reorder-note">
+    <h3 id="reorder-title"></h3>
+    <p id="reorder-note"></p>
+    <ol id="reorder-list"></ol>
+    <p id="reorder-said" role="status"></p>
+    <div class="reorder-foot"><button class="btn ghost" id="reorder-reset" type="button">Reset order</button><button class="btn" id="reorder-done" type="button">Done</button></div>
+  </dialog>
   <script src="../src/schema.js"></script>
+  <script src="../src/controls.js"></script>
   <script src="options.js"></script>
 </body>
 </html>

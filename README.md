@@ -15,11 +15,14 @@ Part of [Cyberdyne Network](https://cyberdynenetwork.com/).
 | | |
 |---|---|
 | **Declutter** | Removes Shorts, promoted videos in feeds and search, banners, popups, news, AI summaries and unwanted search shelves. Every one has its own switch. |
-| **Control** | Picks the quality, speed and volume for you, turns autoplay off, stops background tabs from playing, and changes speed or volume with the mouse wheel. |
+| **Block** | Hides channels and keywords you never want to see. Add them on the options page, or choose **Block this channel** in the ⋮ menu of any video. |
+| **Channel settings** | Remembers speed, volume, quality, filters, layout and more for single channels. Only what you tick is saved. Everything else follows your global settings. |
+| **Remember My Place** | Saves your position in a video when you click, and returns there next time. Links with their own start time win. |
+| **Control** | Picks the quality, speed and volume for you, turns autoplay off, stops background tabs from playing, changes speed or volume with the mouse wheel, and lets you choose how far the seek keys skip. |
 | **Resize** | Theater mode by default, a wider player, a mini player while you read comments, a pop-up player, and your choice of videos per row. |
 | **Restyle** | A Cyberdyne theme and more than 60 other palettes, your own colours, your own logo in place of YouTube’s, custom CSS and video filters. |
 
-Buttons in the player, shown only if you want them:
+Buttons in the player, shown only if you want them. Pin your favourites beside ••• in YouTube's own control bar to skip opening the panel, and put both in the order you like.
 
 - **Loop**, **stop** and **reverse playlist**
 - **Speed**: slower, faster and back to normal, from 0.07× to 16×
@@ -29,6 +32,9 @@ Buttons in the player, shown only if you want them:
 - **Screenshot**: saves the current frame as a PNG
 - **Flip** and **video filters**
 - **Info cards and end screens**: show or hide them
+- **Remember My Place**: saves your position in the video. Lit when there is one. Right-click to clear it
+- **Channel settings**: saves settings for the channel you're watching. Lit when it has any
+- **Block channel**: hides the channel you're watching everywhere else
 
 Every button and quality level can have its own keyboard shortcut. None are set to begin with; add them from the options page or at `chrome://extensions/shortcuts`.
 
@@ -50,8 +56,9 @@ CTRL-ALT-TUBE makes no network requests of its own and collects nothing. Your se
 
 - Ads that play inside videos are not blocked. Promoted videos and banners around them are hidden.
 - Search shelves and news sections are recognised by their English titles, so those options need YouTube in English.
+- A blocked channel's Shorts can still appear where YouTube doesn't say whose they are. Keywords work there. Videos made together with another channel can appear too.
 - YouTube changes often. If something hidden comes back, please report it.
-- YouTube's page can read your saved options, because the player needs them before the page loads. Custom CSS, custom scripts and your own logo are kept out of that copy.
+- YouTube's page can read your saved options, because the player needs them before the page loads. Your block lists, saved channels, saved positions, custom CSS, custom scripts and your own logo are kept out of that copy.
 
 ## Install
 
@@ -74,6 +81,7 @@ Plain HTML, CSS and JavaScript: no framework, no build step, no runtime dependen
 |---|---|
 | `src/schema.js` | Every option and its default. The options page is generated from it. |
 | `src/page.css` | Everything that hides or restyles parts of YouTube. |
+| `src/controls.js`, `src/controls.css` | The option controls and the Channel settings list, shared by the options page and YouTube. |
 | `src/main.js` | The player: speed, quality, buttons, cinema mode and so on. |
 | `src/bridge.js` | Passes settings to the page and recognises shelves by their titles. |
 | `src/worker.js` | Keyboard shortcuts and the custom script. |

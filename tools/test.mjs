@@ -160,8 +160,22 @@ try {
   await page.mouse.move(830, 480);
   await wait(200);
   const panel = await page.evaluate(() => { const b = document.querySelector('.cat-panel'), r = b.getBoundingClientRect(), c = document.querySelector('.ytp-chrome-bottom').getBoundingClientRect(); return { open: getComputedStyle(b).visibility, n: b.children.length, bottom: r.bottom, controlsTop: c.top, right: r.right }; });
-  check('button panel opens above the controls', panel.open === 'visible' && panel.n === 15 && panel.bottom <= panel.controlsTop + 2, panel);
+  check('button panel opens above the controls', panel.open === 'visible' && panel.n === 17 && panel.bottom <= panel.controlsTop + 2, panel);
   await shot(page, 'panel');
+
+  // Buttons pinned beside •••
+  check('no pinned buttons to begin with', !(await page.$('.cat-quick')));
+  await set({ quickcontrols: ['remember-place', 'flip-vertically'] });
+  await wait(600);
+  const pinned = () => page.evaluate(() => { const q = document.querySelector('#movie_player .cat-quick'); return q && { ids: [...q.children].filter((b) => b.offsetWidth).map((b) => b.dataset.id).join(), lit: q.querySelector('[data-id="flip-vertically"]')?.getAttribute('aria-pressed'), next: q.nextElementSibling?.classList.contains('cat-more') }; });
+  let pins = await pinned();
+  check('pinned buttons sit beside •••', pins?.ids === 'flip-vertically,remember-place' && pins.next, pins);
+  await page.evaluate(() => document.querySelector('.cat-quick [data-id="flip-vertically"]').click());
+  check('and work and light up', (await pinned()).lit === 'true');
+  await page.evaluate(() => document.querySelector('.cat-quick [data-id="flip-vertically"]').click());
+  await set({ quickcontrols: [] });
+  await wait(600);
+  check('and go away again', !(await page.$('.cat-quick')));
 
   await click('flip-horizontally');
   check('flip', (await page.evaluate(() => document.querySelector('#movie_player video').style.scale)).startsWith('-1'));
@@ -297,6 +311,30 @@ try {
   await bg.mouse.click(800, 400);
   await wait(2500);
   check('and plays when clicked', !(await state())[1], await state());
+
+  // ---- the extension is reloaded, as an update does, while YouTube is open
+  const tab = await browser.newPage();
+  tab.on('pageerror', (e) => { if (/chrome-extension/i.test(e.stack || '')) yerr.push(String(e)); });
+  await tab.goto('https://www.youtube.com/watch?v=aqz-KE-bpKQ', { waitUntil: 'domcontentloaded' });
+  await wait(8000);
+  const ext = new URL(opt.url()).host;
+  const list = await browser.newPage();
+  await list.goto('chrome://extensions');
+  await wait(800);
+  await list.evaluate((id) => chrome.developerPrivate.updateProfileConfiguration({ inDeveloperMode: true }).then(() => chrome.developerPrivate.reload(id, { failQuietly: true })), ext);
+  await wait(2500);
+  await tab.bringToFront();
+  const tabs = async () => (await browser.pages()).filter((p) => p.url().includes(ext + '/options')).length;
+  const tap = (b) => tab.evaluate(async (b) => { document.querySelector('.cat-note')?.remove(); document.querySelector(`:is(.cat-panel, .cat-quick) [data-id="${b}"]`).click(); await new Promise((r) => setTimeout(r, 500)); return document.querySelector('.cat-note')?.textContent; }, b);
+  const notes = [await tap('options'), await tap('remember-place'), await tap('channel-settings')];
+  check('an open page says when it needs a refresh', notes.every((n) => /Refresh this page/.test(n || '')) && !(await tab.$('.cat-channel')), notes);
+  await shot(tab, 'updated');
+  await tab.click('.cat-note button');
+  await wait(8000);
+  const had = await tabs();
+  await tab.evaluate(() => document.querySelector('.cat-panel [data-id="options"]').click());
+  await wait(1500);
+  check('and works again after it', await tabs() === had + 1, [had, await tabs()]);
 
   check('no errors from the extension on YouTube', !yerr.length, yerr);
 } finally { await browser.close(); }

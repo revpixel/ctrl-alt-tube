@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.0
+
+- New: channel settings. Save the speed, volume, quality, filters, layout and other watch-page options for single channels. Everything you don't save keeps following your global settings. Open it with the new Channel settings button in the player or a keyboard shortcut, and manage every channel on the options page.
+- New: Remember My Place. Click its player button to save your position in a video, and CTRL-ALT-TUBE returns there next time you open it. Right-click to clear it. Nothing is saved unless you click.
+- New: pin your favourite buttons beside ••• in YouTube's own control bar, so they're always one click away. Choose them under Control buttons.
+- New: put the buttons in your own order, separately for the menu and for the pinned ones. On a narrow player, the pinned buttons at the top of your list are kept first.
+- New: "Hide pinned buttons from expanded menu" leaves out of the menu whatever already shows beside •••.
+- New: custom seek intervals. Choose how far YouTube's ← → and J L keys skip, forward and backward separately, for every video or just for one channel. Off until you turn it on, under Playback.
+- Changed: a new default speed or volume now applies to open videos straight away, not only to the next tab.
+- New: block channels and keywords. Matching videos, Shorts and posts disappear from the homepage, feeds, search and the list beside a video. Keep the lists under Blocking on the options page, or choose "Block this channel" in the ⋮ menu of a video. There is also a player button and a keyboard shortcut.
+- Fixed: your quality, speed and other player settings could be missed when you moved between YouTube pages very quickly.
+- Fixed: after an update, the player buttons that need the extension did nothing on YouTube pages that were already open. They now say the page needs a refresh, with a button for it.
+- Fixed: the options page lost your place for the keyboard after every change.
+- Fixed: a menu on the watch page could close by itself just after opening, when comments were being sorted or the description expanded.
+
 ## 1.2.1
 
 - The "Local only" and "Part of Cyberdyne Network" labels on the options page are now status pills, matching cyberdynenetwork.com.

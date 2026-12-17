@@ -44,6 +44,26 @@ html[cat~="removeAIsummaries"] [cat-kind="ai"],
 html[cat~="removeAIsummaries"] :is(video-summary-content-view-model, video-summary-paragraph-view-model, ytd-watch-metadata #video-summary,
   ytd-structured-description-content-renderer yt-video-description-ai-summary-view-model) { display: none !important; }
 
+/* ---------- blocked channels and keywords (see bridge.js) ---------- */
+[cat-blocked],
+ytd-search ytd-shelf-renderer:has([cat-blocked]):not(:has(ytd-video-renderer:not([cat-blocked]))),
+ytd-rich-section-renderer:has([cat-blocked]):not(:has(ytd-rich-item-renderer:not([cat-blocked]))) { display: none !important; }
+.cat-menu-entry {
+  all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; width: 100%; padding: 6px 16px; white-space: nowrap; color: var(--yt-spec-text-primary, #f1f1f1); font: 400 14px/20px Roboto, Arial, sans-serif; cursor: pointer;
+}
+.cat-menu-entry::before {
+  content: ""; flex: none; width: 24px; height: 24px; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Ccircle cx='12' cy='12' r='8.700'/%3E%3Cpath d='M5.850 5.850l12.300 12.300'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.cat-menu-entry:is(:hover, :focus-visible) { background: var(--yt-spec-badge-chip-background, rgb(128 128 128 / .25)); }
+.cat-note {
+  position: fixed; z-index: 2400; left: 24px; bottom: 24px; display: flex; align-items: center; gap: 14px; max-width: calc(100vw - 48px); box-sizing: border-box; padding: 11px 16px;
+  border: 1px solid #2f3a62; border-radius: 12px; background: #0e1322; color: #e8ebfa; font: 500 14px/1.4 "Space Grotesk", Roboto, Arial, sans-serif; overflow-wrap: anywhere;
+}
+.cat-note button { all: unset; flex: none; padding: 5px 10px; border: 1px solid #2f3a62; border-radius: 8px; color: #38bdf8; font-weight: 600; cursor: pointer; }
+.cat-note button:hover { background: #1e2642; }
+.cat-note button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+
 /* ---------- Shorts ---------- */
 html:is([cat~="removeShortsFromSite"], [cat~="removeShortsFromHomepage"]) ytd-browse:not([page-subtype="channels"]) :is(
   ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts], ytm-shorts-lockup-view-model),
@@ -105,6 +125,7 @@ html[cat-mini] #movie_player .html5-video-container, html[cat-mini] #movie_playe
 .cat-panel button, .cat-bar button {
   all: unset; box-sizing: border-box; display: grid; place-items: center; width: 34px; height: 34px; border: 1px solid transparent; border-radius: 9px; cursor: pointer; color: var(--c-text);
 }
+.cat-panel button[hidden], .cat-bar button[hidden] { display: none; }
 .cat-panel svg, .cat-bar svg, .cat-more svg { width: 20px; height: 20px; fill: currentColor; pointer-events: none; }
 .cat-panel button:hover, .cat-bar button:hover { background: #1e2642; border-color: var(--c-line); }
 .cat-panel button:focus-visible, .cat-bar button:focus-visible { outline: 2px solid var(--c-cyan); outline-offset: -2px; }
@@ -114,6 +135,13 @@ html[cat-mini] #movie_player .html5-video-container, html[cat-mini] #movie_playe
 .cat-panel { position: absolute; z-index: 70; right: 12px; bottom: 76px; max-width: calc(100% - 24px); justify-content: flex-end; visibility: hidden; opacity: 0; transition: opacity .12s, visibility .12s; }
 .cat-panel.cat-open { visibility: visible; opacity: 1; }
 .ytp-autohide:not(:hover) .cat-panel.cat-open, .ytp-autohide.playing-mode .cat-panel.cat-open { visibility: hidden; opacity: 0; }
+#movie_player .cat-quick { display: inline-flex; align-items: center; height: 100%; vertical-align: top; }
+#movie_player .cat-quick button { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 100%; color: #fff; cursor: pointer; }
+#movie_player .cat-quick button.cat-speed { width: auto; min-width: 46px; padding: 0 6px; font: 600 13px/1 "JetBrains Mono", ui-monospace, "Cascadia Code", Consolas, monospace; }
+#movie_player .cat-quick button[hidden] { display: none; }
+#movie_player .cat-quick svg { width: 22px; height: 22px; fill: currentColor; pointer-events: none; }
+#movie_player .cat-quick button:is(:hover, [aria-pressed="true"]) { color: #38bdf8; }
+#movie_player .cat-quick button:focus-visible { outline: 2px solid #38bdf8; outline-offset: -4px; border-radius: 8px; }
 #movie_player .cat-more { display: inline-flex !important; align-items: center; justify-content: center; color: #fff; }
 #movie_player .cat-more[aria-expanded="true"] { color: #38bdf8; }
 

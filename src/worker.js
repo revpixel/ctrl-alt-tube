@@ -23,12 +23,16 @@ const trySync = () => syncAutoScript().catch((e) => console.warn('Custom script 
 chrome.storage.onChanged.addListener((c) => { if (c.settings) trySync(); });
 chrome.runtime.onStartup.addListener(trySync);
 chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
-  const settings = await getSettings();
+  const { settings: old } = await chrome.storage.local.get('settings');
+  const settings = CAT.clean(old);
   // 1.1 made Cyberdyne the default theme. Move 1.0 over unless its theme had been changed.
   if (reason === 'update' && previousVersion === '1.0.0' && settings.theme === 'colors' && CAT.PALETTE_KEYS.every((k, i) => settings[k] === CAT.PALETTES.Alpenglow[i])) {
     settings.preset = 'Cyberdyne';
     CAT.PALETTE_KEYS.forEach((k, i) => { settings[k] = CAT.PALETTES.Cyberdyne[i]; });
   }
+  // Settings from before a feature existed don't have its button yet. Leave a player without any buttons alone.
+  const added = old && settings.controls.length ? [['channels', 'channel-settings'], ['places', 'remember-place']].filter(([k]) => !old[k]).map(([, id]) => id) : [];
+  settings.controls = CAT.CONTROLS.map(([id]) => id).filter((id) => added.includes(id) || settings.controls.includes(id));
   await chrome.storage.local.set({ settings });
   trySync();
   if (reason === 'install') openOptions();
@@ -37,6 +41,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
 chrome.runtime.onMessage.addListener((m, sender) => {
   if (m?.request === 'options') openOptions();
   else if (m?.request === 'experiments') openOptions('#advanced');
+  else if (m?.request === 'channels') openOptions('#channels');
   else if (m?.request === 'custom-script' && sender.tab) runCustomScript(sender.tab.id);
 });
 

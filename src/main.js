@@ -10,8 +10,9 @@
 
   // Extension storage is async, but the format and experiment switches must be in place before
   // YouTube's scripts run. So the last known settings are cached here and read synchronously.
-  let S = null;
-  try { S = JSON.parse(localStorage.getItem(CACHE)); } catch { /* storage blocked in some embeds */ }
+  // S is what applies right now: the global settings, plus whatever was saved for the channel being watched.
+  let global = null, own = {}, S = null;
+  try { S = global = JSON.parse(localStorage.getItem(CACHE)); } catch { /* storage blocked in some embeds */ }
 
   // Toggled from the buttons for this tab only; null means "follow the settings".
   const live = { wide: null, cinema: null, cards: null, comments: null, related: null, filters: null, boost: null };
@@ -85,7 +86,7 @@
     if (on('related', 'hiderelated')) tokens.push('hiderelated');
     if (on('cards', 'hidecardsendscreens')) tokens.push('hidecardsendscreens');
     if (S.theme === 'colors') tokens.push('themecolors', ...(S.preset === 'Cyberdyne' ? ['cyberdyne'] : []));
-    if (S.gridvideos || S.gridchannelvideos) tokens.push('customrows');
+    if (S.gridvideos || S.gridchannelvideos || S.blocks) tokens.push('customrows');
     if (POPUP) tokens.push('popup');
     if (Array.isArray(S.logo)) tokens.push(...S.logo);
     root.setAttribute('cat', tokens.join(' '));
@@ -192,6 +193,18 @@
   const round = (n) => Math.round(n * 100) / 100;
   const fmt = (n) => `${round(n)}×`;
 
+  // YouTube resets custom speeds on every new stream; live streams must stay at 1.
+  function keepSpeed() {
+    if (speed !== null && getVideo()?.playbackRate !== speed && !getPlayer()?.getVideoData?.().isLive) setSpeed(speed, true);
+  }
+  let volumeBefore = null; // from before a channel's own volume, to go back to afterwards
+  function startVolume() {
+    const p = getPlayer();
+    if (S.defaultvolume) {
+      if (!global.defaultvolume) volumeBefore ??= p?.getVolume?.() ?? null;
+      p?.setVolume?.(S.volume);
+    } else if (volumeBefore !== null) { p?.setVolume?.(volumeBefore); volumeBefore = null; }
+  }
   function setSpeed(n, quiet) {
     const p = getPlayer(), v = getVideo();
     if (!p || !v || isAd(p)) return;
@@ -243,6 +256,30 @@
     stepSpeed(e.key === '>' ? 1 : -1);
   }, true);
 
+  // ---------------------------------------------------------------- seek keys
+
+  const SEEK_KEYS = { 37: -1, 39: 1, 74: -1, 76: 1 }; // ← → J L. YouTube goes by these numbers too, so it works on every keyboard layout.
+  // Places where the arrows already mean something else. YouTube doesn't seek there either.
+  const OWN_ARROWS = '[role="menu"], [role="listbox"], [role="tab"], [role="radio"], [role="slider"]:not(.ytp-progress-bar)';
+  document.addEventListener('keydown', (e) => {
+    const dir = SEEK_KEYS[e.keyCode];
+    if (!dir || !S?.customseek || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !(isWatch() || EMBED)) return;
+    const at = e.composedPath()[0];
+    if (at.isContentEditable || at.closest?.('input, textarea, select, [role="textbox"], .cat-channel') || (e.keyCode < 40 && at.closest?.(OWN_ARROWS))) return;
+    const p = getPlayer(), v = getVideo();
+    // During ads and live streams, or before there's anything to seek in, the key stays YouTube's.
+    if (!p?.seekTo || !v || isAd(p) || timeless(p, v) || !(v.duration > 0) || !v.seekable.length) return;
+    e.preventDefault();
+    e.stopPropagation(); // YouTube listens further down, so it never hears this one
+    const now = p.getCurrentTime(), end = p.getDuration(), ended = p.getPlayerState() === 0;
+    let to = Math.min(end, Math.max(0, now + dir * (dir > 0 ? S.seekforward : S.seekbackward)));
+    // Reaching the end finishes a video and can start the next one. A paused video stops half a second before that, and stays paused.
+    if (v.paused && !ended) to = Math.min(to, Math.max(now, end - 0.5));
+    if (dir < 0 || !ended) p.seekTo(to, true);
+    p.wakeUpControls?.();
+    toast(`${dir > 0 ? '+' + S.seekforward : '−' + S.seekbackward}s · ${clock(to)}`);
+  }, true);
+
   // ---------------------------------------------------------------- quality
 
   const LEVELS = ['highres', 'hd2880', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny'];
@@ -260,22 +297,157 @@
     const kind = EMBED || POPUP ? 'embeds' : inPlaylist() ? 'playlists' : 'videos';
     return S['quality' + kind + (full ? 'fullscreen' : '')];
   }
+  function pickQuality() {
+    if (qualityDone || isAd(getPlayer())) return;
+    const want = S.selectquality ? wantedQuality(S.selectqualityfullscreenon && !!document.fullscreenElement) : lent('quality');
+    if (want && S.selectquality) lendQuality();
+    qualityDone = !want || setQuality(want);
+    if (want && qualityDone) { calmAt = Date.now() + 500; setTimeout(resume, 520); }
+    if (want && qualityDone && !S.selectquality) giveBack('quality');
+  }
+  function lendQuality() {
+    if (global.selectquality || own.selectquality === undefined && own.selectqualityfullscreenon === undefined) return;
+    let was = 'auto';
+    try { was = QUALITY_OF[JSON.parse(JSON.parse(localStorage.getItem('yt-player-quality')).data).quality] || was; } catch { /* nothing remembered */ }
+    lend('quality', was);
+  }
+  const QUALITY_OF = { 4320: 'highres', 2880: 'hd2880', 2160: 'hd2160', 1440: 'hd1440', 1080: 'hd1080', 720: 'hd720', 480: 'large', 360: 'medium', 240: 'small', 144: 'tiny' };
   let beforeFull = null;
   document.addEventListener('fullscreenchange', () => {
     if (!S) return;
     const full = !!document.fullscreenElement;
     if (S.selectqualityfullscreenon) {
-      if (full) { beforeFull = getPlayer()?.getPlaybackQuality?.(); setQuality(wantedQuality(true)); }
+      if (full) { beforeFull = getPlayer()?.getPlaybackQuality?.(); lendQuality(); setQuality(wantedQuality(true)); }
       else if (S.selectqualityfullscreenoff && beforeFull) { setQuality(beforeFull); beforeFull = null; }
     }
     updateCinema();
     updateMini();
   });
 
+  // ---------------------------------------------------------------- settings saved for a channel
+
+  // Whose video this is, or null. The player's own data is used only when it belongs to the video that's loaded, so it's never a guess.
+  let channel = null, owner = null; // owner: the channel that `own` belongs to
+  function findChannel() {
+    const p = getPlayer();
+    const id = p?.getVideoData?.().video_id || (isWatch() && new URLSearchParams(location.search).get('v'));
+    if (!id) return;
+    const d = [p?.getPlayerResponse?.(), window.ytInitialPlayerResponse].map((r) => r?.videoDetails).find((x) => x?.videoId === id);
+    const next = d && /^UC[\w-]{22}$/.test(d.channelId) ? { id: d.channelId, name: String(d.author || '') } : null;
+    if (next?.id === channel?.id) return;
+    channel = next;
+    // bridge.js has the list. It answers before this returns, with the saved values of this channel only.
+    let answered = false;
+    const heard = () => { answered = true; };
+    document.addEventListener('ctrl-alt-tube-settings', heard, { once: true });
+    document.dispatchEvent(new CustomEvent('ctrl-alt-tube-channel', { detail: JSON.stringify(channel) }));
+    document.removeEventListener('ctrl-alt-tube-settings', heard);
+    if (!answered && S) { owner = null; use(global, {}, true); }
+  }
+
+  // Switch to these settings. An option that changed starts over from its setting; a change made just for now stays otherwise.
+  function use(nextGlobal, nextOwn, moved) {
+    const was = S || {}, wasOwn = own;
+    global = nextGlobal;
+    own = nextOwn;
+    S = { ...global, ...own };
+    const changed = new Set(Object.keys({ ...S, ...was }).filter((k) => JSON.stringify(S[k]) !== JSON.stringify(was[k]) || (k in own) !== (k in wasOwn) || (moved && k in own)));
+    const has = (...keys) => keys.some((k) => changed.has(k));
+    for (const [name, key] of Object.entries({ wide: 'wideplayer', cinema: 'cinemamode', cards: 'hidecardsendscreens', comments: 'hidecomments', related: 'hiderelated', filters: 'applyvideofilters' })) if (has(key)) live[name] = null;
+    if (has('theatermode', 'wideplayer')) theaterDone = false;
+    if (has('newestcomments')) sorted = false;
+    if (has('expanddescription')) expanded = false;
+    if (has('miniplayer', 'miniplayersize', 'miniplayerposition')) root.removeAttribute('cat-mini');
+    if (has('disableautoplay')) autoplayTries = 8;
+    if (Object.keys(S).some((k) => /^(select)?quality/.test(k) && changed.has(k))) qualityDone = false;
+    if (!firstVideo) {
+      if (has('speed')) { speed = S.speed; keepSpeed(); }
+      if (has('volume', 'defaultvolume')) startVolume();
+      if (has('boostvolume') || (live.boost && has('volumemultiplier'))) setBoost(S.boostvolume || (live.boost && !has('boostvolume')));
+      if (!moved) pickQuality();
+    }
+    apply(); // tick() does the clicking soon after, never while a video is just starting
+  }
+
+  // YouTube remembers theater mode, autoplay and the quality by itself, for every video after this one.
+  // So when only a channel's saved value changes one of them, keep what it was, and put it back on the next video it doesn't apply to.
+  const LENT = 'ctrl-alt-tube-lent';
+  const lentHere = {};
+  const readLent = () => { try { return JSON.parse(localStorage.getItem(LENT)) || {}; } catch { return {}; } };
+  const writeLent = (o) => { try { if (Object.keys(o).length) localStorage.setItem(LENT, JSON.stringify(o)); else localStorage.removeItem(LENT); } catch { /* storage blocked */ } };
+  const lent = (k) => lentHere[k] ?? readLent()[k];
+  function lend(k, v) { lentHere[k] ??= readLent()[k] ?? v; writeLent({ ...readLent(), [k]: lentHere[k] }); }
+  function giveBack(k) { delete lentHere[k]; const o = readLent(); if (k in o) { delete o[k]; writeLent(o); } }
+
+  // What the Channel settings panel shows as the values in use.
+  document.addEventListener('ctrl-alt-tube-ask', () => {
+    if (!S) return;
+    findChannel();
+    const p = getPlayer(), v = getVideo();
+    const now = { ...S, wideplayer: on('wide', 'wideplayer'), cinemamode: on('cinema', 'cinemamode'), hidecardsendscreens: on('cards', 'hidecardsendscreens'), hidecomments: on('comments', 'hidecomments'),
+      hiderelated: on('related', 'hiderelated'), applyvideofilters: on('filters', 'applyvideofilters'), boostvolume: live.boost ?? S.boostvolume,
+      speed: isAd(p) || !v ? speed ?? S.speed : round(v.playbackRate), volume: Math.round(p?.getVolume?.() ?? S.volume) };
+    document.dispatchEvent(new CustomEvent('ctrl-alt-tube-now', { detail: JSON.stringify(now) }));
+  });
+
+  // ---------------------------------------------------------------- Remember My Place
+
+  // place: where this video is saved, or null. resumeAt: a jump still to make, at most once each time a video is opened.
+  // calmAt: a new quality can restart the stream from the beginning just after it's chosen, which would undo a jump made before then.
+  let place = null, resumeAt = null, asking = false, leftPage = false, cameBack = 0, calmAt = 0;
+  function askPlace() {
+    place = resumeAt = null;
+    asking = true;
+    document.dispatchEvent(new CustomEvent('ctrl-alt-tube-video', { detail: videoId }));
+  }
+  function linkHasTime() {
+    const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+    return (EMBED || q.get('v') === videoId) && ['t', 'start', 'time_continue'].some((k) => q.has(k) || h.has(k));
+  }
+  document.addEventListener('ctrl-alt-tube-place', (e) => {
+    const { id, at, progress } = JSON.parse(e.detail);
+    if (!S || id !== videoId) return;
+    place = at;
+    // Only the first answer can lead to a jump. Later ones are changes made while watching.
+    if (asking && S.rememberplace && S.resumeplace && (progress || !linkHasTime())) resumeAt = at;
+    asking = false;
+    resume();
+    refreshToolbar();
+  });
+  const timeless = (p, v) => p.getVideoData?.().isLive || v.duration === Infinity;
+  function resume() {
+    const p = getPlayer(), v = getVideo();
+    if (resumeAt === null || !v || !qualityDone || Date.now() < calmAt || v.readyState < 2 || isAd(p) || p.getVideoData?.().video_id !== videoId) return;
+    if (holdPlay && S.stopvideos) return; // stopping the video would lose it again
+    const at = resumeAt;
+    resumeAt = null;
+    if (Date.now() - loadedAt > 5000) return; // it has been playing for a while, in YouTube's mini player for example
+    if (timeless(p, v) || !(at < v.duration - 1)) return; // live, or shorter than it used to be
+    // Setting the time, unlike YouTube's own seek, never starts a paused video.
+    if (Math.abs(v.currentTime - at) > 1) v.currentTime = at;
+    toast(`Back at ${clock(at)}`);
+  }
+  function savePlace(clear) {
+    const p = getPlayer(), v = getVideo();
+    if (!v || !videoId) return;
+    if (!S.rememberplace) return toast('Remember My Place is off');
+    if (!clear && isAd(p)) return toast('Wait for the ad to end, then save your place');
+    if (!clear && timeless(p, v)) return toast("Live streams can't be saved");
+    if (!clear && !v.duration) return toast('Wait for the video to load, then save your place');
+    resumeAt = null;
+    document.dispatchEvent(new CustomEvent('ctrl-alt-tube-save-place', { detail: JSON.stringify({ id: videoId, at: clear ? null : v.currentTime }) }));
+  }
+  document.addEventListener('ctrl-alt-tube-place-done', (e) => {
+    const { done, at } = JSON.parse(e.detail);
+    toast({ saved: `Place saved at ${clock(at)}`, updated: `Place updated to ${clock(at)}`, cleared: 'Saved place cleared', none: 'No place saved in this video',
+      full: 'No room for more places. Clear some first' }[done] || "Couldn't save your place");
+  });
+
   // ---------------------------------------------------------------- video lifecycle
   // Media events don't bubble but do pass through the capture phase, which makes the
   // document a stable place to watch YouTube's player from.
 
+  let missed = false, loadedAt = 0;
   let videoId = null, qualityDone = false, firstVideo = true, theaterDone = false;
   // Prerendered pages report "hidden" too, but they were opened in the foreground.
   let openedHidden = document.hidden && !document.prerendering;
@@ -292,7 +464,11 @@
     if (!S || !(v instanceof HTMLVideoElement)) return;
     if (S.removeShortsPlayback && location.pathname.startsWith('/shorts') && v.closest('ytd-shorts') && (e.type === 'play' || e.type === 'playing')) { v.pause(); return; }
     const p = v.closest('#movie_player');
-    if (!p || !(isWatch() || EMBED)) return;
+    if (!p) return;
+    if (e.type === 'loadeddata' && !isAd(p)) loadedAt = Date.now();
+    // YouTube can load a video before its address changes. onPage comes back to it.
+    if (!isWatch() && !EMBED) { missed = e.type === 'loadeddata' || missed; return; }
+    missed = false;
 
     const id = p.getVideoData?.().video_id;
     if (id && id !== videoId) newVideo(p, id);
@@ -303,12 +479,13 @@
       return;
     }
     if (isAd(p)) return;
-    if (!qualityDone && (e.type === 'loadeddata' || e.type === 'playing')) {
-      qualityDone = !S.selectquality || setQuality(wantedQuality(S.selectqualityfullscreenon && !!document.fullscreenElement));
-    }
     if (e.type === 'loadeddata' || e.type === 'playing') {
-      // YouTube resets custom speeds on every new stream; live streams must stay at 1.
-      if (speed !== null && v.playbackRate !== speed && !p.getVideoData?.().isLive) setSpeed(speed, true);
+      // The same video, opened again after visiting another page.
+      if (leftPage && e.type === 'loadeddata') { leftPage = false; askPlace(); }
+      if (qualityDone && e.type === 'loadeddata') calmAt = 0; // that was the restart
+      pickQuality();
+      resume();
+      keepSpeed();
       mountToolbar();
     }
     if (e.type === 'ratechange') {
@@ -324,17 +501,20 @@
   function newVideo(p, id) {
     videoId = id;
     qualityDone = false;
+    findChannel();
     loop.start = loop.end = null;
     if (S.blockautoplay && !POPUP && !EMBED && !(S.ignoreplaylists && inPlaylist())) holdPlay = openedHidden || S.pauseforegroundtab;
     openedHidden = false;
     if (firstVideo) {
       firstVideo = false;
-      if (S.defaultvolume) p.setVolume?.(S.volume);
-      if (S.speed !== 1) speed = S.speed;
+      startVolume();
+      if (S.speed !== 1 || 'speed' in own) speed = S.speed;
       if (S.boostvolume) setBoost(true);
     }
     autoplayTries = 8;
     if (loop.on) p.setLoopVideo?.(true);
+    leftPage = false;
+    askPlace();
     applyFilters();
     refreshToolbar();
   }
@@ -344,10 +524,15 @@
   let autoplayTries = 0, autoplayClick = 0;
   function autoplayOff() {
     const t = $('#movie_player .ytp-autonav-toggle-button');
+    const here = 'disableautoplay' in own;
+    // A channel can keep autoplay on while it's off everywhere else.
+    const want = S.disableautoplay ? false : here ? true : lent('autoplay');
     // Only count checks once the switch is there, and leave a gap so a slow click isn't undone by a second one.
-    if (!S.disableautoplay || autoplayTries <= 0 || !t?.offsetParent || isAd(getPlayer())) return;
+    if (want === undefined || autoplayTries <= 0 || !t?.offsetParent || isAd(getPlayer())) return;
     autoplayTries--;
-    if (t.getAttribute('aria-checked') !== 'true' || Date.now() - autoplayClick < 2000) return;
+    if (Date.now() - autoplayClick < 2000) return;
+    if (t.getAttribute('aria-checked') === String(want)) { if (!here) giveBack('autoplay'); return; }
+    if (here && !global.disableautoplay) lend('autoplay', !want);
     autoplayClick = Date.now();
     (t.closest('button') || t).click();
   }
@@ -362,7 +547,11 @@
     paint();
     updateCinema();
     updateMini();
-    if (!isWatch()) return;
+    if (!isWatch()) { leftPage = true; cameBack = 0; return; }
+    if (leftPage) cameBack = Date.now();
+    const v = getVideo();
+    if (missed && v && Date.now() - loadedAt < 5000) for (const type of v.paused ? ['loadeddata'] : ['loadeddata', 'playing']) onMedia({ type, target: v });
+    missed = false;
     if (pageUrl !== location.href) {
       pageUrl = location.href;
       sorted = expanded = false;
@@ -370,19 +559,31 @@
     tick();
   }
   document.addEventListener('yt-navigate-start', handleShorts);
+  // Leaving another page counts as well: you can come back before it ever finished loading.
+  document.addEventListener('yt-navigate-start', () => { if (!isWatch()) { leftPage = true; cameBack = 0; } });
   document.addEventListener('yt-navigate-finish', onPage);
 
   let sorted = false, expanded = false;
   function tick() {
     if (!S || !isWatch()) return;
+    findChannel();
     const flexy = $('ytd-watch-flexy');
     if (!theaterDone && flexy && getPlayer()?.getVideoData) {
-      if ((S.theatermode || S.wideplayer || POPUP) && !flexy.hasAttribute('theater') && !flexy.hasAttribute('fullscreen')) {
+      const here = 'theatermode' in own || own.wideplayer;
+      // Theater mode saved as off beats an expanded player that's only inherited, though expanding needs theater mode.
+      const off = own.theatermode === false && !own.wideplayer && !POPUP;
+      const want = !off && (S.theatermode || S.wideplayer || POPUP || lent('theater'));
+      const is = () => flexy.hasAttribute('theater');
+      if (want !== undefined && want !== is() && !flexy.hasAttribute('fullscreen')) {
+        if (here && !global.theatermode && !global.wideplayer && !POPUP) lend('theater', is());
         $('#movie_player .ytp-size-button')?.click();
       }
-      theaterDone = flexy.hasAttribute('theater') || !(S.theatermode || S.wideplayer || POPUP);
-      if (theaterDone) relayout();
+      theaterDone = want === undefined || want === is();
+      if (theaterDone) { if (!here) giveBack('theater'); relayout(); }
     }
+    mountToolbar();
+    // YouTube takes any click, ours too, as a reason to close an open menu. These can wait until it's closed.
+    if ([...document.querySelectorAll('ytd-popup-container tp-yt-iron-dropdown')].some((e) => e.offsetHeight)) return;
     if (S.newestcomments && !sorted) {
       const menu = $('ytd-comments ytd-comments-header-renderer yt-sort-filter-sub-menu-renderer');
       const items = menu && menu.querySelectorAll('tp-yt-paper-listbox a');
@@ -393,7 +594,6 @@
       if (btn && btn.offsetParent) { expanded = true; btn.click(); }
     }
     autoplayOff();
-    mountToolbar();
   }
   // Cheap poll: these parts arrive lazily and YouTube fires no event for them.
   if (!CHAT) setInterval(() => { if (!document.hidden) tick(); }, 700);
@@ -539,7 +739,8 @@
   }
 
   const loop = { on: false, start: null, end: null };
-  const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+  const two = (n) => String(Math.floor(n)).padStart(2, '0');
+  const clock = (t) => (t >= 3600 ? `${Math.floor(t / 3600)}:${two((t % 3600) / 60)}:${two(t % 60)}` : `${Math.floor(t / 60)}:${two(t % 60)}`);
   function toggleLoop(want = !loop.on) {
     loop.on = want;
     if (!want) loop.start = loop.end = null;
@@ -585,6 +786,8 @@
   document.addEventListener('timeupdate', (e) => {
     const v = e.target;
     if (v !== getVideo() || isAd(getPlayer())) return;
+    // It kept playing in YouTube's mini player, so it wasn't opened again. Right after coming back it may still be about to reload.
+    if (leftPage && cameBack && Date.now() - cameBack > 2000 && !v.paused && v.readyState >= 3) leftPage = false;
     if (loop.on && loop.start !== null) {
       if (loop.end !== null && v.currentTime >= loop.end) v.currentTime = loop.start;
       else if (loop.end === null && v.duration - v.currentTime < 0.4) v.currentTime = loop.start;
@@ -620,6 +823,10 @@
     'flip-vertically': () => { flip.v = !flip.v; applyFilters(); refreshToolbar(); },
     screenshot,
     'keyboard-shortcuts': () => window.open('https://support.google.com/youtube/answer/7631406', '_blank', 'noopener'),
+    'remember-place': () => savePlace(),
+    'forget-place': () => savePlace(true),
+    'channel-settings': () => (EMBED ? toast('Open the video on YouTube to change its channel settings') : request('channel-settings')),
+    'block-channel': () => (EMBED ? toast('Open the video on YouTube to block its channel') : request('block-channel')),
     'custom-script': () => request('custom-script'),
     experiments: () => request('experiments'),
     options: () => request('options'),
@@ -627,7 +834,7 @@
     comments: () => toggleLive('comments', 'hidecomments'),
     related: () => toggleLive('related', 'hiderelated'),
   };
-  const ALT = { loop: markLoop, speed: () => setSpeed(1), size: centerPlayer, 'video-filters': () => request('options') };
+  const ALT = { loop: markLoop, 'remember-place': () => savePlace(true), speed: () => setSpeed(1), size: centerPlayer, 'video-filters': () => request('options') };
   function run(id) {
     if (!S) return;
     if (id.startsWith('quality-')) { if (setQuality(id.slice(8))) toast('Quality changed'); }
@@ -654,6 +861,9 @@
     'flip-vertically': ['Flip vertically', 'M3 11h18v2H3zM6 9h12V2zm0 6h12v7zm5.500 2 4.500 1.700V17z'],
     screenshot: ['Screenshot', 'M9 4 7.500 6H3v14h18V6h-4.500L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zm0 2a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z'],
     'keyboard-shortcuts': ["YouTube's keyboard shortcuts", 'M2 6h20v12H2zm2 2v8h16V8zm1.500 1.500h2v2h-2zm3.500 0h2v2H9zm3.500 0h2v2h-2zm3.500 0h2v2h-2zM8 13h8v2H8z'],
+    'remember-place': ['Remember My Place', 'M6 3h12v18l-6-4-6 4zm2 2v12.300l4-2.700 4 2.700V5z'],
+    'channel-settings': ['Channel settings. Lit when this channel has its own', 'M12 3a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm0 2a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM3 20c0-3.700 3.300-6 8-6v2c-3.400 0-5.600 1.300-5.950 3H11v2H3zm10-5h3.200a2 2 0 0 1 3.600 0H22v2h-2.200a2 2 0 0 1-3.600 0H13zm0 4h1.200a2 2 0 0 1 3.600 0H22v2h-4.200a2 2 0 0 1-3.600 0H13z'],
+    'block-channel': ['Block this channel', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 0 1 4.200 1.400l-9.800 9.800A7 7 0 0 1 12 5zm0 14a7 7 0 0 1-4.200-1.400l9.800-9.800A7 7 0 0 1 12 19z'],
     'custom-script': ['Run the custom script', 'M8.600 7 10 8.400 6.400 12l3.600 3.600L8.600 17l-5-5zm6.800 0-1.400 1.400 3.600 3.600-3.600 3.600 1.400 1.400 5-5z'],
     experiments: ['Experiments', 'M9 3h6v2h-1v4.500L19.500 19a1.500 1.500 0 0 1-1.300 2H5.800a1.500 1.500 0 0 1-1.300-2L10 9.500V5H9zm2.500 7-2.300 4h5.600l-2.300-4z'],
     options: ['CTRL-ALT-TUBE options', 'M10 3h4l.5 2.500 1.700 1L18.700 5.600l2 3.500-2 1.700v2.400l2 1.700-2 3.500-2.500-.9-1.700 1L14 21h-4l-.5-2.500-1.700-1-2.500.9-2-3.500 2-1.700v-2.400l-2-1.700 2-3.500 2.500.9 1.700-1zm2 6a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'],
@@ -671,13 +881,14 @@
     return svg;
   }
 
-  let bar = null, more = null, builtFor = '', open = false;
-  function build() {
-    bar?.remove();
-    bar = document.createElement('div');
+  // quick: the buttons chosen to sit beside ••• in YouTube's own control bar.
+  let bar = null, quick = null, more = null, builtFor = '', open = false;
+  const shown = (key = 'controls') => (S[key] || []).filter((id) => id !== 'remember-place' || S.rememberplace);
+  function build(ids, name) {
+    const bar = document.createElement('div');
     bar.setAttribute('role', 'toolbar');
-    bar.setAttribute('aria-label', 'CTRL-ALT-TUBE');
-    for (const id of S.controls) {
+    bar.setAttribute('aria-label', name);
+    for (const id of ids) {
       const [label, d] = BUTTONS[id];
       const b = document.createElement('button');
       b.type = 'button';
@@ -704,15 +915,29 @@
     }, { passive: false });
     // Keep the player from treating these as clicks on the video, or Space as play/pause.
     for (const t of ['dblclick', 'mousedown', 'pointerdown', 'keydown']) bar.addEventListener(t, (e) => { if (t !== 'keydown' || e.key === ' ' || e.key === 'Enter') e.stopPropagation(); });
+    return bar;
   }
 
   function mountToolbar() {
     const p = getPlayer();
     if (!S || !p || CHAT || !(isWatch() || EMBED)) return;
     const separate = S.controlbaractive && !EMBED && !POPUP;
-    const key = JSON.stringify([S.controls, separate]);
-    if (key !== builtFor) { builtFor = key; build(); }
-    if (!S.controls.length) { bar.remove(); more?.remove(); return; }
+    const key = JSON.stringify([shown(), shown('quickcontrols'), separate]);
+    if (key !== builtFor) {
+      builtFor = key;
+      bar?.remove();
+      quick?.remove();
+      bar = build(shown(), 'CTRL-ALT-TUBE');
+      quick = build(shown('quickcontrols'), 'CTRL-ALT-TUBE quick buttons');
+      quick.className = 'cat-quick';
+    }
+    const right = $('.ytp-right-controls-left', p) || $('.ytp-right-controls', p);
+    mountQuick(p, right);
+    if (p !== watched) { resized.disconnect(); resized.observe(watched = p); }
+    // Only what really shows beside ••• is left out here, so a button that didn't fit there is never lost.
+    const there = S.hidepinned && quick.isConnected ? [...quick.children].filter((b) => b.offsetWidth).map((b) => b.dataset.id) : [];
+    for (const b of bar.children) b.hidden = there.includes(b.dataset.id);
+    if (![...bar.children].some((b) => !b.hidden)) { open = false; bar.remove(); more?.remove(); refreshToolbar(); return; }
 
     if (separate) {
       more?.remove();
@@ -722,7 +947,6 @@
     } else {
       bar.className = 'cat-panel' + (open || S.controlsvisible ? ' cat-open' : '');
       if (bar.parentNode !== p) p.append(bar);
-      const right = $('.ytp-right-controls-left', p) || $('.ytp-right-controls', p);
       if (S.controlsvisible) more?.remove();
       else if (right) {
         if (!more) {
@@ -734,11 +958,23 @@
           more.append(icon('M6 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm6 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z'));
           more.addEventListener('click', (e) => { e.stopPropagation(); setOpen(!open); });
         }
-        if (more.parentNode !== right) right.prepend(more);
+        if (more.parentNode !== right) { if (quick.parentNode === right) quick.after(more); else right.prepend(more); }
         more.setAttribute('aria-expanded', String(open));
       }
     }
     refreshToolbar();
+  }
+  let watched = null;
+  const resized = new ResizeObserver(() => mountToolbar());
+  // Shows as many as fit, the first ones first, and leaves the room YouTube's own buttons need. In full screen it has one in the middle too.
+  function mountQuick(p, right) {
+    const w = p.offsetWidth, chapter = $('.ytp-chapter-container', p);
+    // A chapter's title gets what it needs, up to the quarter of the player that YouTube allows it.
+    const title = chapter?.offsetWidth ? Math.min(w / 4, 56 + ($('.ytp-chapter-title-content', chapter)?.scrollWidth || 0)) : 0;
+    const fit = Math.max(0, Math.floor(Math.min(w - 560 - title, document.fullscreenElement ? w / 2 - 400 : w) / 44));
+    [...quick.children].forEach((b, i) => { b.hidden = i >= fit; });
+    if (!fit || !right || !quick.children.length) quick.remove();
+    else if (quick.parentNode !== right) right.prepend(quick);
   }
   function setOpen(v) { open = v; mountToolbar(); }
 
@@ -762,11 +998,15 @@
     const state = {
       loop: loop.on, 'reverse-playlist': reversed, 'volume-booster': !!live.boost, 'cards-end-screens': on('cards', 'hidecardsendscreens'),
       'cinema-mode': on('cinema', 'cinemamode'), size: on('wide', 'wideplayer'), 'video-filters': on('filters', 'applyvideofilters'),
-      'flip-horizontally': flip.h, 'flip-vertically': flip.v,
+      'flip-horizontally': flip.h, 'flip-vertically': flip.v, 'channel-settings': Object.keys(own).length > 0, 'remember-place': place !== null,
     };
-    for (const b of bar.children) {
+    for (const b of [...bar.children, ...quick.children]) {
       const id = b.dataset.id;
       if (id in state) b.setAttribute('aria-pressed', String(state[id]));
+      if (id === 'remember-place') {
+        const t = place === null ? 'Remember My Place' : `Saved position: ${clock(place)}. Click to update it, right-click to clear it`;
+        if (b.title !== t) { b.title = t; b.setAttribute('aria-label', t); }
+      }
       if (id === 'speed') { const t = fmt(getVideo()?.playbackRate ?? 1); if (b.textContent !== t) b.textContent = t; }
     }
   }
@@ -775,9 +1015,13 @@
 
   document.addEventListener('ctrl-alt-tube-settings', (e) => {
     const first = !S;
-    S = JSON.parse(e.detail);
-    try { localStorage.setItem(CACHE, e.detail); } catch { /* storage blocked */ }
-    apply();
+    // Only the global settings are kept in YouTube's storage. A channel's saved values stay in memory.
+    const { channel: from, ...next } = JSON.parse(e.detail);
+    const mine = from && from.id === channel?.id;
+    const moved = owner !== (mine ? from.id : null);
+    owner = mine ? from.id : null;
+    try { localStorage.setItem(CACHE, JSON.stringify(next)); } catch { /* storage blocked */ }
+    use(next, mine ? from.set : {}, moved);
     if (first) onPage(); else handleShorts();
   });
   document.addEventListener('ctrl-alt-tube-command', (e) => run(JSON.parse(e.detail)));

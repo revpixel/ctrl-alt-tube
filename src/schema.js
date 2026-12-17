@@ -7,7 +7,14 @@
   const sel = (key, label, def, options, extra) => ({ type: 'select', key, label, def, options, ...extra });
   const color = (key, label, def) => ({ type: 'color', key, label, def });
   const sub = (parent, when) => ({ parent, when });
+  const list = (key, label, help) => ({ type: 'list', key, label, def: '', help });
   const art = (key, label, from, help, extra) => ({ type: 'art', key, label, from, def: '', help, ...extra });
+
+  // Groups marked `channel` can also be saved for a single channel, apart from items marked `all`.
+  // They are the ones about watching a video. Formats and experiments are fixed before YouTube says whose video it is;
+  // the mouse wheel, buttons and look are the same everywhere on purpose.
+  // `name` is the full name of an option whose label only makes sense inside its group.
+  const all = { channel: false };
 
   const QUALITY = [['highres', 'Highest available'], ['hd2880', '2880p (5K)'], ['hd2160', '2160p (4K)'], ['hd1440', '1440p'],
     ['hd1080', '1080p'], ['hd720', '720p'], ['large', '480p'], ['medium', '360p'], ['small', '240p'], ['tiny', '144p'], ['auto', 'Auto']];
@@ -20,7 +27,7 @@
     ['pop-up-player', 'Pop-up player'], ['picture-in-picture', 'Picture-in-Picture'], ['speed-minus', 'Slower'], ['speed', 'Speed'],
     ['speed-plus', 'Faster'], ['video-filters', 'Video filters'], ['flip-horizontally', 'Flip horizontally'],
     ['flip-vertically', 'Flip vertically'], ['screenshot', 'Screenshot'], ['keyboard-shortcuts', 'YouTube keyboard shortcuts'],
-    ['custom-script', 'Custom script'], ['experiments', 'Experiments'], ['options', 'Options'],
+    ['remember-place', 'Remember My Place'], ['channel-settings', 'Channel settings'], ['block-channel', 'Block channel'], ['custom-script', 'Custom script'], ['experiments', 'Experiments'], ['options', 'Options'],
   ];
 
   const SECTIONS = [
@@ -40,6 +47,15 @@
         sel('gridposts', 'Posts', 0, PER_ROW),
         sel('gridchannelvideos', 'Videos on channel pages', 0, PER_ROW),
         sel('gridchannelshorts', 'Shorts on channel pages', 0, PER_ROW),
+      ] },
+    ] },
+    { id: 'blocking', title: 'Blocking', groups: [
+      { title: 'Channels and keywords', note: 'Hides matching videos, Shorts and posts on the homepage, in feeds, in search and beside videos. Channel pages, playlists and your history are left alone.', items: [
+        b('blocking', 'Hide what is on my lists', true),
+        b('blocksubscriptions', 'Also hide them on the Subscriptions page', true, '', sub('blocking')),
+        b('blockmenu', 'Show “Block this channel” in YouTube’s ⋮ menus', true, '', sub('blocking')),
+        list('blockedchannels', 'Channels', 'One per line: a name, an @handle or a link. Or choose “Block this channel” in the ⋮ menu of a video.'),
+        list('blockedkeywords', 'Keywords', 'One word or phrase per line. Matches whole words in titles. End with * to match the start of a word: spoil* also hides “spoiler”.'),
       ] },
     ] },
     { id: 'shorts', title: 'Shorts', groups: [
@@ -73,7 +89,7 @@
       ] },
     ] },
     { id: 'watch', title: 'Watch page', groups: [
-      { title: 'Page', items: [
+      { title: 'Page', channel: true, items: [
         b('hiderelated', 'Hide related videos', false),
         b('hidecomments', 'Hide comments', false),
         b('hidechat', 'Hide chat', false),
@@ -81,55 +97,65 @@
         b('expanddescription', 'Expand the description automatically', false),
         b('newestcomments', 'Sort comments from newest to oldest', true),
       ] },
-      { title: 'Player size', items: [
+      { title: 'Player size', channel: true, items: [
         b('theatermode', 'Start in theater mode', true),
         b('wideplayer', 'Expand the player', true, 'Uses the full window width, taller than theater mode.'),
         b('wideplayerviewport', 'Fill the whole window', false, 'The player takes all the space in the browser window.', sub('wideplayer')),
       ] },
-      { title: 'Mini player', items: [
+      { title: 'Mini player', channel: true, items: [
         b('miniplayer', 'Show a mini player when scrolling to the comments', false),
-        sel('miniplayersize', 'Size', '1280x720', SIZES, sub('miniplayer')),
-        sel('miniplayerposition', 'Position', 'top-left', [['top-left', 'Top left'], ['top-right', 'Top right'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right']], sub('miniplayer')),
+        sel('miniplayersize', 'Size', '1280x720', SIZES, { ...sub('miniplayer'), name: 'Mini player size' }),
+        sel('miniplayerposition', 'Position', 'top-left', [['top-left', 'Top left'], ['top-right', 'Top right'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right']], { ...sub('miniplayer'), name: 'Mini player position' }),
       ] },
-      { title: 'Pop-up player', items: [sel('popuplayersize', 'Size', '1280x720', SIZES)] },
-      { title: 'Cinema mode', items: [
+      { title: 'Pop-up player', channel: true, items: [sel('popuplayersize', 'Size', '1280x720', SIZES, { name: 'Pop-up player size' })] },
+      { title: 'Cinema mode', channel: true, items: [
         b('cinemamode', 'Turn on cinema mode automatically', false, 'Dims everything around the player.'),
         b('cinemamodewideplayer', 'Expand or shrink the player with cinema mode', false),
-        color('backdropcolor', 'Colour', '#000000'),
-        num('backdropopacity', 'Opacity (%)', 95, 0, 100, 5),
+        { ...color('backdropcolor', 'Colour', '#000000'), name: 'Cinema mode colour' },
+        num('backdropopacity', 'Opacity (%)', 95, 0, 100, 5, { name: 'Cinema mode opacity (%)' }),
       ] },
     ] },
     { id: 'playback', title: 'Playback', groups: [
-      { title: 'Autoplay', items: [
+      { title: 'Autoplay', channel: true, items: [
         b('disableautoplay', "Turn off YouTube's autoplay", true, 'Stops the next video from starting by itself.'),
         b('blockautoplay', "Don't start videos opened in background tabs", true),
         b('pauseforegroundtab', "Don't start videos in the current tab either", false, '', sub('blockautoplay')),
         b('ignoreplaylists', 'Let playlists play', false, '', sub('blockautoplay')),
         b('stopvideos', 'Stop the video fully instead of pausing it', false, '', sub('blockautoplay')),
-        b('pausevideos', 'Pause videos in other tabs when one starts here', false),
-        b('ignorepopupplayer', 'Leave the pop-up player alone', true, '', sub('pausevideos')),
+        b('pausevideos', 'Pause videos in other tabs when one starts here', false, '', all),
+        b('ignorepopupplayer', 'Leave the pop-up player alone', true, '', { ...sub('pausevideos'), ...all }),
       ] },
-      { title: 'Quality', items: [
+      { title: 'Quality', channel: true, items: [
         b('selectquality', 'Choose the quality automatically', true),
-        sel('qualityvideos', 'Videos', 'highres', QUALITY, sub('selectquality')),
-        sel('qualityplaylists', 'Playlists', 'highres', QUALITY, sub('selectquality')),
-        sel('qualityembeds', 'Pop-up player and embedded videos', 'highres', QUALITY, sub('selectquality')),
+        sel('qualityvideos', 'Videos', 'highres', QUALITY, { ...sub('selectquality'), name: 'Quality of videos' }),
+        sel('qualityplaylists', 'Playlists', 'highres', QUALITY, { ...sub('selectquality'), name: 'Quality of playlists' }),
+        sel('qualityembeds', 'Pop-up player and embedded videos', 'highres', QUALITY, { ...sub('selectquality'), name: 'Quality of the pop-up player and embedded videos' }),
         b('selectqualityfullscreenon', 'Use a different quality in full screen', false),
-        sel('qualityvideosfullscreen', 'Videos', 'hd1080', QUALITY, sub('selectqualityfullscreenon')),
-        sel('qualityplaylistsfullscreen', 'Playlists', 'hd1080', QUALITY, sub('selectqualityfullscreenon')),
-        sel('qualityembedsfullscreen', 'Pop-up player and embedded videos', 'hd1080', QUALITY, sub('selectqualityfullscreenon')),
+        sel('qualityvideosfullscreen', 'Videos', 'hd1080', QUALITY, { ...sub('selectqualityfullscreenon'), name: 'Full-screen quality of videos' }),
+        sel('qualityplaylistsfullscreen', 'Playlists', 'hd1080', QUALITY, { ...sub('selectqualityfullscreenon'), name: 'Full-screen quality of playlists' }),
+        sel('qualityembedsfullscreen', 'Pop-up player and embedded videos', 'hd1080', QUALITY, { ...sub('selectqualityfullscreenon'), name: 'Full-screen quality of the pop-up player and embedded videos' }),
         b('selectqualityfullscreenoff', 'Switch back when leaving full screen', false, '', sub('selectqualityfullscreenon')),
       ] },
-      { title: 'Speed', items: [
+      { title: 'Speed', channel: true, items: [
         num('speed', 'Default speed', 1, 0.07, 16, 0.01),
         num('speedvariation', 'Step for the mouse wheel and speed buttons', 0.02, 0.01, 1, 0.01),
-        b('overridespeeds', "Go beyond YouTube's preset speeds", true, 'Any speed from 0.07× to 16×, using your step. Applies to the < and > keys too.'),
+        b('overridespeeds', "Go beyond YouTube's preset speeds", true, 'Any speed from 0.07× to 16×, using your step. Applies to the < and > keys too.', all),
       ] },
-      { title: 'Volume', items: [
+      { title: 'Seek intervals', channel: true, items: [
+        b('customseek', 'Use custom seek intervals', false, 'For YouTube\'s ← → and J L keys. While this is off, they skip 5 and 10 seconds as usual.'),
+        num('seekforward', 'Skip forward (seconds)', 10, 1, 300, 1, sub('customseek')),
+        num('seekbackward', 'Skip backward (seconds)', 10, 1, 300, 1, sub('customseek')),
+      ] },
+      { title: 'Volume', channel: true, items: [
         b('defaultvolume', 'Start at a set volume', true),
         num('volume', 'Volume (%)', 100, 0, 100, 1, sub('defaultvolume')),
         b('boostvolume', 'Boost the volume automatically', false, 'Starts after your first click or key press on the page.'),
         num('volumemultiplier', 'Booster level (×)', 2, 1, 10, 0.5),
+      ] },
+      { title: 'Remember My Place', note: 'Save your place in a video with its player button. Right-click the button to clear it. Nothing is saved unless you click.', items: [
+        b('rememberplace', 'Turn on Remember My Place', true, 'Shows the button. Saved positions are kept while this is off.'),
+        b('resumeplace', 'Jump to your saved place when you open the video', true, 'Links with their own start time win.', sub('rememberplace')),
+        { type: 'places', key: 'places', label: 'Saved positions', def: {} },
       ] },
       { title: 'Mouse wheel over the player', items: [
         b('controlspeed', 'Ctrl + wheel changes the speed', true),
@@ -153,7 +179,9 @@
         b('controlbarautohide', 'Show the bar only on hover', false, 'Move the mouse over the video or near the bar to see it.', sub('controlbaractive')),
       ] },
       { title: 'Buttons', items: [
-        { type: 'controls', key: 'controls', label: 'Buttons to show', def: ['loop', 'stop', 'reverse-playlist', 'volume-booster', 'cards-end-screens', 'cinema-mode', 'size', 'pop-up-player', 'speed-minus', 'speed', 'flip-horizontally', 'flip-vertically', 'screenshot', 'experiments', 'options'] },
+        { type: 'controls', key: 'controls', order: 'controlsorder', label: 'Buttons to show', def: ['loop', 'stop', 'reverse-playlist', 'volume-booster', 'cards-end-screens', 'cinema-mode', 'size', 'pop-up-player', 'speed-minus', 'speed', 'flip-horizontally', 'flip-vertically', 'screenshot', 'remember-place', 'channel-settings', 'experiments', 'options'] },
+        { type: 'controls', key: 'quickcontrols', order: 'quickorder', label: 'Buttons beside •••', def: [], help: 'Always one click away in YouTube\'s own control bar. A narrow player shows only as many as fit.' },
+        b('hidepinned', 'Hide pinned buttons from expanded menu', false, 'Only while they show beside •••. Any that don\'t fit there stay in the menu.'),
       ] },
     ] },
     { id: 'look', title: 'Theme and filters', groups: [
@@ -182,7 +210,7 @@
         b('customtheme', 'Apply my CSS', false),
         { type: 'code', key: 'customcss', label: 'CSS', def: '' },
       ] },
-      { title: 'Video filters', items: [
+      { title: 'Video filters', channel: true, items: [
         b('applyvideofilters', 'Apply the filters automatically', false),
         num('filterbrightness', 'Brightness (%)', 100, 0, 300, 5), num('filtercontrast', 'Contrast (%)', 100, 0, 300, 5),
         num('filtersaturation', 'Saturation (%)', 100, 0, 300, 5), num('filtergrayscale', 'Grayscale (%)', 0, 0, 100, 5),
@@ -227,7 +255,12 @@
   for (const [n, c] of Object.entries(ACCENTS)) PALETTES[n] = [c, '#141414', '#1d1d1d', '#2c2c2c', '#f1f1f1', '#aaaaaa'];
 
   const ITEMS = SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.items));
-  const DEFAULTS = Object.fromEntries(ITEMS.map((i) => [i.key, i.def]));
+  for (const g of SECTIONS.flatMap((s) => s.groups)) for (const i of g.items) i.channel = !!g.channel && i.channel !== false;
+  const CHANNEL_ITEMS = ITEMS.filter((i) => i.channel);
+  // `channels` holds only what was saved for a channel: { "UC…": { name, set: { speed: 1.5 } } }. The rest is inherited.
+  // `controlsorder` and `quickorder` hold every button in the order chosen for that place, shown or not. Empty means the order in CONTROLS.
+  const ORDERS = ITEMS.filter((i) => i.order).map((i) => i.order);
+  const DEFAULTS = { ...Object.fromEntries(ITEMS.map((i) => [i.key, i.def])), ...Object.fromEntries(ORDERS.map((k) => [k, []])), channels: {} };
 
   // Logo text and images are stored ready to show: "width/height|data URL", then "|the words" for text.
   const ART = /^(\d+(?:\.\d+)?)\|(data:image\/(?:png|webp);base64,[A-Za-z0-9+/=]+)(?:\|(.{1,20}))?$/su;
@@ -245,21 +278,106 @@
     return ['logo', ...parts, ...tint];
   }
 
+  // ---- block lists: text, one entry per line
+  const lines = (v) => [...new Set(v.split(/\r?\n/).map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean))];
+  const fold = (v) => v.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
+
+  // A channel's address, from a link or typed by hand: "@handle" or "UC…". Anything else gives ''.
+  function channelId(v) {
+    let path = v.trim().replace(/^(https?:\/\/)?((www|m)\.)?youtube\.com(?=\/)/i, '').replace(/^\/(channel\/)?/, '').split(/[/?#]/)[0];
+    try { path = decodeURIComponent(path); } catch { /* not encoded */ }
+    return /^@\S+$/.test(path) || /^UC[\w-]{22}$/i.test(path) ? path : '';
+  }
+  // "Name @handle", "Name UC…", or either part alone. YouTube shows only the name in some places, so both are worth having.
+  function readChannel(line) {
+    const cut = line.lastIndexOf(' ') + 1;
+    const id = channelId(line.slice(cut));
+    return { name: fold(id ? line.slice(0, cut) : line), id: fold(id) };
+  }
+
+  // Languages written without spaces have no whole words to match.
+  const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
+  const WORD = /[\p{L}\p{N}]/u;
+  function keywordPattern(line) {
+    const open = line.endsWith('*');
+    const chars = [...fold(open ? line.slice(0, -1) : line)];
+    if (!chars.some((c) => WORD.test(c) || /\p{Extended_Pictographic}/u.test(c))) return '';
+    const edge = (c) => WORD.test(c) && !NO_SPACES.test(c);
+    const body = chars.map((c) => (c === ' ' ? '\\s+' : c.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&'))).join('');
+    return (edge(chars[0]) ? '(?<![\\p{L}\\p{N}])' : '') + body + (!open && edge(chars.at(-1)) ? '(?![\\p{L}\\p{N}])' : '');
+  }
+
+  // Returns a test for { title, names, ids }, or null when there is nothing to block.
+  function blocker(s) {
+    if (!s.blocking) return null;
+    const names = new Set(), ids = new Set();
+    for (const { name, id } of lines(s.blockedchannels).map(readChannel)) { if (name) names.add(name); if (id) ids.add(id); }
+    const words = lines(s.blockedkeywords).map(keywordPattern).filter(Boolean);
+    if (!names.size && !ids.size && !words.length) return null;
+    const re = words.length ? new RegExp(words.join('|'), 'u') : null;
+    return (v) => v.ids.some((x) => ids.has(fold(x))) || v.names.some((x) => names.has(fold(x))) || !!re?.test(fold(v.title));
+  }
+
+  // A sane version of a value for this option, or undefined if there isn't one.
+  function cleanValue(i, v) {
+    if (v === undefined || v === null) return undefined;
+    if (i.type === 'bool') return typeof v === 'boolean' ? v : undefined;
+    if (i.type === 'number') { const n = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Number(v) : NaN; return Number.isFinite(n) ? Math.min(i.max, Math.max(i.min, n)) : undefined; }
+    if (i.type === 'select') return i.options.find(([x]) => String(x) === String(v))?.[0];
+    if (i.type === 'places') return cleanPlaces(v);
+    if (i.type === 'controls') return Array.isArray(v) ? CONTROLS.map(([id]) => id).filter((id) => v.includes(id)) : undefined;
+    if (typeof v !== 'string') return undefined;
+    if (i.type === 'color') return /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
+    if (i.type === 'art') return readArt(v) ? v : undefined;
+    return i.type === 'list' ? lines(v).join('\n') : v;
+  }
+
+  // Known buttons, once each. One that's missing (new in an update, say) goes after the button it follows in CONTROLS.
+  const ALL = CONTROLS.map(([id]) => id);
+  function cleanOrder(raw) {
+    const order = Array.isArray(raw) ? [...new Set(raw)].filter((id) => ALL.includes(id)) : [];
+    if (!order.length) return [];
+    ALL.forEach((id, n) => { if (!order.includes(id)) order.splice(n ? order.indexOf(ALL[n - 1]) + 1 : 0, 0, id); });
+    return order.join() === ALL.join() ? [] : order;
+  }
+  const inOrder = (ids, order) => (order.length ? order.filter((id) => ids.includes(id)) : ids);
+  // The saved order once `ids`, some of the buttons, are arranged like this. The others stay exactly where they were.
+  function reorder(order, ids) {
+    const next = [...ids];
+    return (order.length ? order : ALL).map((id) => (ids.includes(id) ? next.shift() : id));
+  }
+
+  // Saved places in videos: { videoId: seconds }, and nothing else about the video.
+  const VIDEO_ID = /^[\w-]{11}$/, MAX_PLACES = 5000;
+  const cleanPlace = (at) => (typeof at === 'number' && at >= 0 && at < 1e6 ? Math.round(at * 10) / 10 : undefined);
+  function cleanPlaces(raw) {
+    if (!raw || typeof raw !== 'object') return undefined;
+    return Object.fromEntries(Object.entries(raw).map(([id, at]) => [id, cleanPlace(at)]).filter(([id, at]) => VIDEO_ID.test(id) && at !== undefined));
+  }
+
+  const CHANNEL_ID = /^UC[\w-]{22}$/;
+  function cleanChannels(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    for (const [id, c] of Object.entries(raw)) {
+      if (!CHANNEL_ID.test(id) || !c?.set || typeof c.set !== 'object') continue;
+      const set = {};
+      for (const i of CHANNEL_ITEMS) { const v = Object.hasOwn(c.set, i.key) ? cleanValue(i, c.set[i.key]) : undefined; if (v !== undefined) set[i.key] = v; }
+      if (Object.keys(set).length) out[id] = { name: typeof c.name === 'string' ? c.name.trim().slice(0, 100) : '', set };
+    }
+    return out;
+  }
+  // The saved channels with some values changed. undefined removes a value, and a channel with nothing saved disappears.
+  function saveForChannel(channels, id, name, changes) {
+    return cleanChannels({ ...channels, [id]: { name: name || channels[id]?.name, set: { ...channels[id]?.set, ...changes } } });
+  }
+
   // Keep only known keys with sane values, so a bad import can't break the pages.
   function clean(raw) {
     raw ||= {};
-    const out = { ...DEFAULTS };
-    for (const i of ITEMS) {
-      const v = raw[i.key];
-      if (v === undefined || v === null) continue;
-      if (i.type === 'bool') { if (typeof v === 'boolean') out[i.key] = v; }
-      else if (i.type === 'number') { const n = Number(v); if (v !== '' && Number.isFinite(n)) out[i.key] = Math.min(i.max, Math.max(i.min, n)); }
-      else if (i.type === 'select') { const o = i.options.find(([x]) => String(x) === String(v)); if (o) out[i.key] = o[0]; }
-      else if (i.type === 'color') { if (/^#[0-9a-f]{6}$/i.test(v)) out[i.key] = v; }
-      else if (i.type === 'controls') { if (Array.isArray(v)) out[i.key] = CONTROLS.map(([id]) => id).filter((id) => v.includes(id)); }
-      else if (i.type === 'art') { if (typeof v === 'string' && readArt(v)) out[i.key] = v; }
-      else if (typeof v === 'string') out[i.key] = v;
-    }
+    const out = { ...DEFAULTS, channels: cleanChannels(raw.channels) };
+    for (const i of ITEMS) { const v = cleanValue(i, raw[i.key]); if (v !== undefined) out[i.key] = v; }
+    for (const k of ORDERS) out[k] = cleanOrder(raw[k]);
     return out;
   }
 
@@ -267,7 +385,9 @@
   function importBackup(json, current) {
     const s = json && typeof json === 'object' && json.settings;
     if (!s || typeof s !== 'object') throw new Error('Not a settings backup');
-    if (json.app === 'CTRL-ALT-TUBE') return clean(s);
+    // A backup has every option its version knew. Anything newer than the backup keeps its current value.
+    // Places are added to the ones saved here, so importing never loses any.
+    if (json.app === 'CTRL-ALT-TUBE') return clean({ ...current, ...s, places: { ...current.places, ...cleanPlaces(s.places) } });
     if (!('speedvariation' in s)) throw new Error('Not a settings backup');
     const m = { ...current, ...s };
     const g = s.griditemsperrow || {};
@@ -283,5 +403,5 @@
     return clean(m);
   }
 
-  globalThis.CAT = { SECTIONS, ITEMS, DEFAULTS, CONTROLS, PALETTES, PALETTE_KEYS, clean, importBackup, readArt, logoParts };
+  globalThis.CAT = { SECTIONS, ITEMS, DEFAULTS, CONTROLS, PALETTES, PALETTE_KEYS, clean, inOrder, reorder, importBackup, readArt, logoParts, blocker, channelId, readChannel, CHANNEL_ITEMS, CHANNEL_ID, cleanValue, saveForChannel, VIDEO_ID, MAX_PLACES, cleanPlace };
 })();

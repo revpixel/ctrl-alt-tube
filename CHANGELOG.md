@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.1
+
+- New: Watch Later, a list of videos to watch later that stays on your computer. It's separate from YouTube's Watch Later and your Google account. Save or remove a video with the new Watch Later player button, which you can pin and reorder like the others. Nothing is ever added or removed for you.
+- New: the toolbar icon opens a popup instead of the options page. It shows the video in your tab with three buttons (Save, Remember and Channel), your five newest Watch Later videos with View all for the side panel, and the gear for settings. Beside the channel name, **Block** blocks the channel (or **Unblock** takes it off your list), using the same block list as everything else.
+- New: Watch Later in Chrome's side panel, with search, sorting and Clear all, for longer lists. It opens only when you click View all in the popup. This needs Chrome's `sidePanel` permission, the only new one.
+- New: Settings in the side panel, next to Watch Later, with the same options laid out for the narrow width. A new switch, Open popup settings in side panel (off to start with), sends the popup's gear there instead of a new tab.
+- New: a Watch Later section on the options page. Backups include the list, and importing one adds its videos to yours without removing any.
+- New: your own progress bar. Under Theme and filters, choose Solid for one colour or Gradient for two. The gradient runs from your left colour to your right one, once across the whole bar, even on videos with chapters. Your colours stay when you switch palette, and Match the palette puts the palette's look back. Cyberdyne keeps its blue-to-violet gradient until you change it.
+- Changed: on videos with chapters, Cyberdyne's gradient now runs once across the whole bar instead of starting again in every chapter.
+
 ## 1.3.0
 
 - New: channel settings. Save the speed, volume, quality, filters, layout and other watch-page options for single channels. Everything you don't save keeps following your global settings. Open it with the new Channel settings button in the player or a keyboard shortcut, and manage every channel on the options page.

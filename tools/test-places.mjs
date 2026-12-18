@@ -51,7 +51,7 @@ try {
   }, A1);
   check('storage rules', !rules.length, rules);
   const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
-  check('no new permissions', JSON.stringify([manifest.permissions, manifest.host_permissions, manifest.optional_permissions]) === JSON.stringify([['storage', 'userScripts'], ['https://www.youtube.com/*', 'https://www.youtube-nocookie.com/*'], undefined]));
+  check('no permissions beyond the approved ones', JSON.stringify([manifest.permissions, manifest.host_permissions, manifest.optional_permissions]) === JSON.stringify([['storage', 'userScripts', 'sidePanel'], ['https://www.youtube.com/*', 'https://www.youtube-nocookie.com/*'], undefined]));
   const code = ['src/schema.js', 'src/controls.js', 'src/bridge.js', 'src/main.js', 'src/worker.js', 'options/options.js'].map((f) => readFileSync(join(root, f), 'utf8')).join('\n');
   check('no code that could contact a server', !/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|\bimport\s*\(/.test(code));
 

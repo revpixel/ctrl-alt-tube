@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CTRL-ALT-TUBE · Watch Later</title>
+  <link rel="stylesheet" href="../src/theme.css">
+  <link rel="stylesheet" href="../src/later.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="side">
+  <header class="top">
+    <img src="../icons/icon.svg" alt="" width="26" height="26">
+    <span class="brand">CTRL-ALT-TUBE</span>
+    <button class="btn ghost icon" id="settings" type="button" title="Settings" aria-label="Open the options page"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.830-2.830l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.830-2.830l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.830 2.830l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </header>
+  <nav class="views" aria-label="Side panel">
+    <button type="button" id="to-later" aria-controls="later-view">Watch Later</button>
+    <button type="button" id="to-settings" aria-controls="settings-view">Settings</button>
+  </nav>
+  <main>
+    <!-- Each view is one section. Another can be added beside these with its own button above. -->
+    <section id="later-view" aria-labelledby="list-title">
+      <h2 id="list-title">Watch Later</h2>
+      <div id="list"></div>
+    </section>
+    <!-- The options page itself, laid out for a narrow panel, so there is only one settings page to keep. Loaded when first shown. -->
+    <section id="settings-view" class="settings" aria-label="Settings" hidden></section>
+  </main>
+  <script src="../src/schema.js"></script>
+  <script src="../src/later.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>

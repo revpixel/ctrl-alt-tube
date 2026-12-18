@@ -1,0 +1,35 @@
+/* The Watch Later list, shared by the popup, side panel and options page. Builds on src/theme.css. */
+.cat-later { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.later-tools { display: flex; gap: 8px; }
+.later-tools input { flex: 1; min-width: 0; }
+.later-tools select { width: auto; flex: none; }
+.later-count, .later-empty { margin: 0; color: var(--muted); font-size: 12.5px; }
+.later-list { margin: 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: 10px; background: var(--surface-solid); }
+.later-list li { display: flex; align-items: center; gap: 8px; padding: 7px 6px 7px 12px; }
+.later-list li + li { border-top: 1px solid var(--border); }
+.later-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.later-title { color: var(--text); font-weight: 500; font-size: 13.5px; line-height: 1.35; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.later-title:hover { color: var(--cyan); }
+.later-meta { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.later-remove { flex: none; width: 30px; height: 30px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font-size: 13px; cursor: pointer; }
+.later-remove:hover { color: var(--danger); border-color: var(--border); background: var(--surface-hover); }
+.later-said { display: flex; align-items: center; gap: 8px; margin: 0; min-height: 0; font-size: 12.5px; }
+.later-said:empty { display: none; }
+.later-clear { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 12.5px; }
+.later-clear[hidden] { display: none; }
+.btn.danger { border-color: color-mix(in srgb, var(--danger) 55%, transparent); color: var(--danger); }
+.cat-later :is(a, button, input, select):focus-visible, .later-said:focus-visible { outline: 2px solid var(--cyan); outline-offset: 1px; border-radius: 8px; }
+.cat-later :is(input[type="search"], select) { height: 34px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-solid); color: var(--text); font: 13px var(--font-sans); }
+.cat-later input::placeholder { color: var(--muted); opacity: 1; }
+.cat-later :is(input, select):disabled { opacity: 0.5; }
+
+/* Compact rows, for the popup: one line each for the title and channel. */
+.compact .later-list li { gap: 2px; padding: 6px 4px 6px 10px; }
+.compact .later-title { display: block; font-size: 13px; white-space: nowrap; text-overflow: ellipsis; }
+.compact .later-meta { font-size: 11.5px; }
+.later-open { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border: 1px solid transparent; border-radius: 8px; color: var(--muted); font-size: 14px; text-decoration: none; }
+.later-open:hover { color: var(--cyan); border-color: var(--border); background: var(--surface-hover); }
+.compact .later-remove { width: 28px; height: 28px; }
+.later-remove, .later-open { display: grid; place-items: center; padding: 0; }
+:is(.later-remove, .later-open) svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

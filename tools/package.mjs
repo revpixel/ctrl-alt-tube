@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { deflateRawSync, crc32 } from "node:zlib";
 
 const src = fileURLToPath(new URL("..", import.meta.url));
-const FOLDERS = ["icons", "options", "src"];
+const FOLDERS = ["icons", "options", "popup", "src"];
 const { version } = JSON.parse(await readFile(join(src, "manifest.json"), "utf8"));
 
 async function* walk(dir) {

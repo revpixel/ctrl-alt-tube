@@ -10,7 +10,7 @@ const commands = {
   'picture-in-picture': 'Toggle Picture-in-Picture', 'speed-minus': 'Slower', 'speed-plus': 'Faster', 'speed-default': 'Default speed',
   'speed-normal': 'Normal speed', 'video-filters': 'Toggle video filters', 'flip-horizontally': 'Flip horizontally',
   'flip-vertically': 'Flip vertically', screenshot: 'Take a screenshot', 'keyboard-shortcuts': "YouTube's keyboard shortcuts",
-  'remember-place': 'Remember My Place: save or update', 'forget-place': 'Remember My Place: clear',
+  'remember-place': 'Remember My Place: save or update', 'forget-place': 'Remember My Place: clear', 'watch-later': 'Watch Later: save or remove',
   'channel-settings': 'Channel settings for the current video', 'block-channel': 'Block the channel of the current video', 'custom-script': 'Run the custom script', comments: 'Show or hide comments', related: 'Show or hide related videos',
 };
 for (const [q, n] of [['highres', '4320p'], ['hd2880', '2880p'], ['hd2160', '2160p'], ['hd1440', '1440p'], ['hd1080', '1080p'], ['hd720', '720p'],
@@ -20,14 +20,16 @@ const icons = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `icons/${s}.pn
 writeFileSync(new URL('../manifest.json', import.meta.url), JSON.stringify({
   manifest_version: 3,
   name: 'CTRL-ALT-TUBE',
-  version: '1.3.0',
+  version: '1.3.1',
   minimum_chrome_version: '135',
   description: 'Take Control. Delete the Distractions. Declutter YouTube and get better player controls.',
   icons,
-  action: { default_title: 'CTRL-ALT-TUBE options', default_icon: icons },
+  action: { default_title: 'CTRL-ALT-TUBE', default_icon: icons, default_popup: 'popup/popup.html' },
+  // Opens only when you ask: from the popup, or from Chrome's own side panel menu.
+  side_panel: { default_path: 'popup/sidepanel.html' },
   background: { service_worker: 'src/worker.js' },
   options_page: 'options/options.html',
-  permissions: ['storage', 'userScripts'],
+  permissions: ['storage', 'userScripts', 'sidePanel'],
   host_permissions: matches,
   content_scripts: [
     { matches, all_frames: true, run_at: 'document_start', world: 'MAIN', js: ['src/main.js'], css: ['src/page.css'] },

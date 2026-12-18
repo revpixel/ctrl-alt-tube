@@ -26,7 +26,7 @@ try {
   await wait(500);
   const shot = async (p, n) => { if (shots) await p.screenshot({ path: join(shots, n + '.png') }); };
   await shot(opt, 'options');
-  check('options page renders every option', await opt.evaluate(() => document.querySelectorAll('.row').length === CAT.ITEMS.length));
+  check('options page renders every option', await opt.evaluate(() => document.querySelectorAll('.row').length === CAT.ITEMS.filter((i) => !i.part).length && CAT.ITEMS.filter((i) => i.part).every((i) => document.getElementById('o-' + i.key))));
   const set = (o) => opt.evaluate((o) => save(o), o);
 
   // The real Enhancer backup format
@@ -160,7 +160,7 @@ try {
   await page.mouse.move(830, 480);
   await wait(200);
   const panel = await page.evaluate(() => { const b = document.querySelector('.cat-panel'), r = b.getBoundingClientRect(), c = document.querySelector('.ytp-chrome-bottom').getBoundingClientRect(); return { open: getComputedStyle(b).visibility, n: b.children.length, bottom: r.bottom, controlsTop: c.top, right: r.right }; });
-  check('button panel opens above the controls', panel.open === 'visible' && panel.n === 17 && panel.bottom <= panel.controlsTop + 2, panel);
+  check('button panel opens above the controls', panel.open === 'visible' && panel.n === await opt.evaluate(() => CAT.DEFAULTS.controls.length) && panel.bottom <= panel.controlsTop + 2, panel);
   await shot(page, 'panel');
 
   // Buttons pinned beside •••

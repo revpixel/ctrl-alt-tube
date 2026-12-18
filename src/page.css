@@ -203,8 +203,13 @@ html[cat~="themecolors"] yt-live-chat-app { --yt-live-chat-background-color: var
 html[cat~="themecolors"] { scrollbar-color: var(--cat-accent) var(--cat-second); background: var(--cat-background) !important; }
 html[cat~="themecolors"] :is(ytd-app, yt-live-chat-app, #background.ytd-masthead, #guide-content, ytd-mini-guide-renderer, ytd-mini-guide-entry-renderer, #chips-wrapper) { background: var(--cat-background) !important; }
 html[cat~="themecolors"] :is(ytd-mini-guide-entry-renderer, ytd-guide-entry-renderer, tp-yt-paper-item):hover { background: var(--cat-hover) !important; }
-html[cat~="themecolors"] #movie_player :is(.ytp-play-progress, .ytp-swatch-background-color) { background: var(--cat-accent) !important; }
-/* The Cyberdyne gradient, on the one line everyone looks at. */
-html[cat~="cyberdyne"] #movie_player .ytp-play-progress { background: linear-gradient(95deg, #38bdf8, #a78bfa) !important; }
+/* :where() keeps these as easy to outrank as before, so the rules below still win. */
+html[cat~="themecolors"] #movie_player .ytp-swatch-background-color:where(:not(.ytp-play-progress)),
+html[cat~="themecolors"]:where(:not([cat~="bargradient"])) #movie_player .ytp-play-progress { background: var(--cat-accent) !important; }
+/* The progress bar: Cyberdyne's gradient, or your own. YouTube sizes the background of each played piece to the whole
+   played length, so only the image is replaced and one gradient runs left to right across every chapter. */
+html[cat~="barsolid"] #movie_player :is(.ytp-play-progress, .ytp-scrubber-button) { background: var(--cat-bar-solid) !important; }
+html[cat~="bargradient"] #movie_player .ytp-play-progress { background-color: var(--cat-bar-right) !important; background-image: linear-gradient(90deg, var(--cat-bar-left), var(--cat-bar-right)) !important; }
+html[cat~="bargradient"] #movie_player .ytp-scrubber-button { background: var(--cat-bar-dot) !important; }
 html[cat~="themecolors"] ::selection { background: var(--cat-accent); color: var(--cat-background); }
 html[cat~="themecolors"]:not([cat~="blackbars"]) :is(#movie_player, #full-bleed-container) { background: var(--cat-background) !important; }

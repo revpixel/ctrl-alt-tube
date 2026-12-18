@@ -2,7 +2,6 @@ importScripts('schema.js');
 
 const getSettings = async () => CAT.clean((await chrome.storage.local.get('settings')).settings);
 const openOptions = (hash = '') => chrome.tabs.create({ url: chrome.runtime.getURL('options/options.html') + hash });
-chrome.action.onClicked.addListener(() => openOptions());
 
 async function runCustomScript(tabId) {
   const { customscript } = await getSettings();
@@ -31,7 +30,7 @@ chrome.runtime.onInstalled.addListener(async ({ reason, previousVersion }) => {
     CAT.PALETTE_KEYS.forEach((k, i) => { settings[k] = CAT.PALETTES.Cyberdyne[i]; });
   }
   // Settings from before a feature existed don't have its button yet. Leave a player without any buttons alone.
-  const added = old && settings.controls.length ? [['channels', 'channel-settings'], ['places', 'remember-place']].filter(([k]) => !old[k]).map(([, id]) => id) : [];
+  const added = old && settings.controls.length ? [['channels', 'channel-settings'], ['places', 'remember-place'], ['later', 'watch-later']].filter(([k]) => !old[k]).map(([, id]) => id) : [];
   settings.controls = CAT.CONTROLS.map(([id]) => id).filter((id) => added.includes(id) || settings.controls.includes(id));
   await chrome.storage.local.set({ settings });
   trySync();

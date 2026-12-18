@@ -105,3 +105,28 @@ footer a { color: var(--text); font-weight: 600; }
 #reorder #reorder-said { min-height: 36px; padding: 9px 16px; }
 .reorder-foot { display: flex; justify-content: space-between; gap: 10px; padding: 0 16px 14px; }
 @media (pointer: coarse) { #reorder-list .grip { width: 44px; padding-inline: 16px; } #reorder-list .btn { width: 44px; height: 44px; } }
+
+/* The progress bar: its style, then one or two colours */
+.bar-pick { display: flex; align-items: center; gap: 8px; flex: none; }
+.bar-pick select { width: 120px; }
+.bar-pick [hidden] { display: none; }
+
+/* Inside the side panel: the panel has its own header, and every row gets the full width. */
+.in-panel .shell > header, .in-panel footer { display: none; }
+.in-panel .shell { padding: 4px 14px 32px; }
+.in-panel .layout { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.in-panel aside { position: static; max-height: none; }
+.in-panel nav { display: flex; flex-wrap: wrap; border: 0; }
+.in-panel nav a { border: 0; padding: 3px 12px 3px 0; font-size: 12px; }
+.in-panel section { margin-bottom: 28px; }
+.in-panel .row { flex-wrap: wrap; gap: 8px 12px; padding: 10px 12px; }
+.in-panel .row.sub { padding-left: 24px; }
+.in-panel .row > label { flex: 1 1 180px; min-width: 0; }
+.in-panel :is(select, input[type="text"]) { width: auto; max-width: 100%; min-width: 0; }
+.in-panel .row > :is(select, .art, .bar-pick) { margin-left: auto; }
+.in-panel .bar-pick { flex-wrap: wrap; }
+.in-panel .checks { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.in-panel legend { padding: 12px 12px 8px; }
+.in-panel .note { padding: 0 12px 10px; }
+.in-panel .buttons { padding: 0 12px 12px; }
+.in-panel #status { bottom: 12px; max-width: calc(100vw - 24px); }

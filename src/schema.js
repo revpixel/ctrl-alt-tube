@@ -27,7 +27,7 @@
     ['pop-up-player', 'Pop-up player'], ['picture-in-picture', 'Picture-in-Picture'], ['speed-minus', 'Slower'], ['speed', 'Speed'],
     ['speed-plus', 'Faster'], ['video-filters', 'Video filters'], ['flip-horizontally', 'Flip horizontally'],
     ['flip-vertically', 'Flip vertically'], ['screenshot', 'Screenshot'], ['keyboard-shortcuts', 'YouTube keyboard shortcuts'],
-    ['remember-place', 'Remember My Place'], ['channel-settings', 'Channel settings'], ['block-channel', 'Block channel'], ['custom-script', 'Custom script'], ['experiments', 'Experiments'], ['options', 'Options'],
+    ['remember-place', 'Remember My Place'], ['watch-later', 'Watch Later'], ['channel-settings', 'Channel settings'], ['block-channel', 'Block channel'], ['custom-script', 'Custom script'], ['experiments', 'Experiments'], ['options', 'Options'],
   ];
 
   const SECTIONS = [
@@ -179,7 +179,7 @@
         b('controlbarautohide', 'Show the bar only on hover', false, 'Move the mouse over the video or near the bar to see it.', sub('controlbaractive')),
       ] },
       { title: 'Buttons', items: [
-        { type: 'controls', key: 'controls', order: 'controlsorder', label: 'Buttons to show', def: ['loop', 'stop', 'reverse-playlist', 'volume-booster', 'cards-end-screens', 'cinema-mode', 'size', 'pop-up-player', 'speed-minus', 'speed', 'flip-horizontally', 'flip-vertically', 'screenshot', 'remember-place', 'channel-settings', 'experiments', 'options'] },
+        { type: 'controls', key: 'controls', order: 'controlsorder', label: 'Buttons to show', def: ['loop', 'stop', 'reverse-playlist', 'volume-booster', 'cards-end-screens', 'cinema-mode', 'size', 'pop-up-player', 'speed-minus', 'speed', 'flip-horizontally', 'flip-vertically', 'screenshot', 'remember-place', 'watch-later', 'channel-settings', 'experiments', 'options'] },
         { type: 'controls', key: 'quickcontrols', order: 'quickorder', label: 'Buttons beside •••', def: [], help: 'Always one click away in YouTube\'s own control bar. A narrow player shows only as many as fit.' },
         b('hidepinned', 'Hide pinned buttons from expanded menu', false, 'Only while they show beside •••. Any that don\'t fit there stay in the menu.'),
       ] },
@@ -194,6 +194,11 @@
         color('colorhover', 'Hover', '#1e2642'),
         color('colortext', 'Text', '#e8ebfa'),
         color('colordim', 'Dimmed text', '#8f98bd'),
+        { type: 'bar', key: 'barstyle', label: 'Progress bar', def: '', options: [['', 'Match the palette'], ['solid', 'Solid'], ['gradient', 'Gradient']],
+          help: 'A gradient runs from the left colour to the right one.' },
+        { ...color('barsolid', 'Progress bar colour', ''), part: 'barstyle' },
+        { ...color('barleft', 'Progress bar left colour', '#38bdf8'), part: 'barstyle' },
+        { ...color('barright', 'Progress bar right colour', '#a78bfa'), part: 'barstyle' },
         b('blackbars', 'Keep the bars around videos black', true),
       ] },
       { title: 'Logo', note: 'Replaces the YouTube logo at the top of the page. It still takes you to the homepage.', items: [
@@ -216,6 +221,14 @@
         num('filtersaturation', 'Saturation (%)', 100, 0, 300, 5), num('filtergrayscale', 'Grayscale (%)', 0, 0, 100, 5),
         num('filtersepia', 'Sepia (%)', 0, 0, 100, 5), num('filterinversion', 'Inversion (%)', 0, 0, 100, 5),
         num('filterrotation', 'Hue rotation (°)', 0, 0, 360, 5), num('filterblur', 'Blur (px)', 0, 0, 50, 1),
+      ] },
+    ] },
+    { id: 'later', title: 'Watch Later and popup', groups: [
+      { title: 'Saved videos', note: 'Videos you saved with the Watch Later button, kept on this computer only. This list is separate from YouTube’s own Watch Later, and nothing is ever added or removed for you.', items: [
+        { type: 'later', key: 'later', label: 'Watch Later', def: {} },
+      ] },
+      { title: 'Toolbar popup', items: [
+        b('popupsettingspanel', 'Open popup settings in side panel', false, 'The gear in the toolbar popup opens these settings in Chrome’s side panel instead of a new tab.'),
       ] },
     ] },
     { id: 'advanced', title: 'Advanced', groups: [
@@ -278,6 +291,19 @@
     return ['logo', ...parts, ...tint];
   }
 
+  // The progress bar. Left as it is, it follows the palette: Cyberdyne's gradient, or one bar in the accent colour.
+  // Cyberdyne's own gradient keeps its dot in the accent colour, as it always had.
+  // A colour you pick also fixes the style, so changing the palette doesn't hide it.
+  function bar(s) {
+    const cyberdyne = s.preset === 'Cyberdyne';
+    const style = s.barstyle || (cyberdyne ? 'gradient' : 'solid');
+    const ownGradient = s.barleft !== DEFAULTS.barleft || s.barright !== DEFAULTS.barright;
+    const solid = s.barsolid || s.coloraccent;
+    const dot = style === 'solid' ? solid : cyberdyne && !ownGradient ? s.coloraccent : s.barright;
+    return { style, solid, left: s.barleft, right: s.barright, dot,
+      custom: !!(s.barstyle || s.barsolid) || ownGradient, tokens: s.theme === 'colors' ? ['bar' + style] : [] };
+  }
+
   // ---- block lists: text, one entry per line
   const lines = (v) => [...new Set(v.split(/\r?\n/).map((l) => l.trim().replace(/\s+/g, ' ')).filter(Boolean))];
   const fold = (v) => v.normalize('NFKC').trim().replace(/\s+/g, ' ').toLowerCase();
@@ -294,6 +320,13 @@
     const id = channelId(line.slice(cut));
     return { name: fold(id ? line.slice(0, cut) : line), id: fold(id) };
   }
+
+  // Whether a block-list line is this channel: the same @handle or ID, or the same name.
+  function sameChannel(ch, line) {
+    const me = readChannel([ch.name, ch.id].filter(Boolean).join(' ')), c = readChannel(line);
+    return (!!c.id && c.id === me.id) || (!!c.name && c.name === me.name);
+  }
+  const channelBlocked = (list, ch) => lines(list).some((l) => sameChannel(ch, l));
 
   // Languages written without spaces have no whole words to match.
   const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u;
@@ -323,11 +356,12 @@
     if (v === undefined || v === null) return undefined;
     if (i.type === 'bool') return typeof v === 'boolean' ? v : undefined;
     if (i.type === 'number') { const n = typeof v === 'number' || (typeof v === 'string' && v.trim()) ? Number(v) : NaN; return Number.isFinite(n) ? Math.min(i.max, Math.max(i.min, n)) : undefined; }
-    if (i.type === 'select') return i.options.find(([x]) => String(x) === String(v))?.[0];
+    if (i.type === 'select' || i.type === 'bar') return i.options.find(([x]) => String(x) === String(v))?.[0];
     if (i.type === 'places') return cleanPlaces(v);
+    if (i.type === 'later') return cleanLater(v);
     if (i.type === 'controls') return Array.isArray(v) ? CONTROLS.map(([id]) => id).filter((id) => v.includes(id)) : undefined;
     if (typeof v !== 'string') return undefined;
-    if (i.type === 'color') return /^#[0-9a-f]{6}$/i.test(v) ? v : undefined;
+    if (i.type === 'color') return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : undefined;
     if (i.type === 'art') return readArt(v) ? v : undefined;
     return i.type === 'list' ? lines(v).join('\n') : v;
   }
@@ -350,6 +384,48 @@
   // Saved places in videos: { videoId: seconds }, and nothing else about the video.
   const VIDEO_ID = /^[\w-]{11}$/, MAX_PLACES = 5000;
   const cleanPlace = (at) => (typeof at === 'number' && at >= 0 && at < 1e6 ? Math.round(at * 10) / 10 : undefined);
+  // Watch Later: { videoId: { title, channel, added } }, only videos you chose to save, with the names YouTube showed.
+  // The address is always rebuilt from the ID, so nothing else from the link is kept.
+  const MAX_LATER = 5000;
+  const words = (v, n) => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, n) : '');
+  function cleanLaterEntry(e) {
+    const added = Number(e?.added);
+    if (!e || typeof e !== 'object' || !(added > 0 && added < 1e13)) return undefined;
+    return { title: words(e.title, 300), channel: words(e.channel, 100), added: Math.round(added) };
+  }
+  function cleanLater(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+    return Object.fromEntries(Object.entries(raw).map(([id, e]) => [id, cleanLaterEntry(e)]).filter(([id, e]) => VIDEO_ID.test(id) && e));
+  }
+  // Saves a video (with { title, channel }, or a whole entry to put one back) or removes it (null).
+  // Gives what happened, and the new list when something changed. Every place that changes the list goes through here.
+  function laterChange(later, id, meta, now = Date.now()) {
+    if (!VIDEO_ID.test(id)) return { done: 'invalid' };
+    const { [id]: before, ...rest } = later;
+    if (!meta) return before ? { done: 'removed', later: rest, entry: before } : { done: 'none' };
+    if (before) return { done: 'already' };
+    if (Object.keys(later).length >= MAX_LATER) return { done: 'full' };
+    return { done: 'saved', later: { ...later, [id]: cleanLaterEntry({ added: now, ...meta }) } };
+  }
+  // A backup is added to the list here. A video in both keeps its date from here and fills in a missing title or channel.
+  // Nothing is dropped, even past MAX_LATER: that only stops new saves.
+  function mergeLater(here, from) {
+    const out = { ...cleanLater(from), ...here };
+    for (const [id, e] of Object.entries(cleanLater(from) || {})) {
+      if (here[id]) out[id] = { ...here[id], title: here[id].title || e.title, channel: here[id].channel || e.channel };
+    }
+    return out;
+  }
+  // The list to show: filtered by words in the title or channel, then sorted. Shared by the popup, side panel and options page.
+  function laterList(later, query = '', sort = 'newest') {
+    const q = fold(query);
+    const rows = Object.entries(later).map(([id, e]) => ({ id, ...e }))
+      .filter((v) => !q || fold(v.title).includes(q) || fold(v.channel).includes(q) || v.id === query.trim());
+    const byTitle = (a, b) => (!a.title - !b.title) || a.title.localeCompare(b.title, undefined, { sensitivity: 'base', numeric: true }) || b.added - a.added;
+    return rows.sort(sort === 'title' ? byTitle : sort === 'oldest' ? (a, b) => a.added - b.added : (a, b) => b.added - a.added);
+  }
+  const watchUrl = (id) => (VIDEO_ID.test(id) ? 'https://www.youtube.com/watch?v=' + id : '');
+
   function cleanPlaces(raw) {
     if (!raw || typeof raw !== 'object') return undefined;
     return Object.fromEntries(Object.entries(raw).map(([id, at]) => [id, cleanPlace(at)]).filter(([id, at]) => VIDEO_ID.test(id) && at !== undefined));
@@ -387,7 +463,8 @@
     if (!s || typeof s !== 'object') throw new Error('Not a settings backup');
     // A backup has every option its version knew. Anything newer than the backup keeps its current value.
     // Places are added to the ones saved here, so importing never loses any.
-    if (json.app === 'CTRL-ALT-TUBE') return clean({ ...current, ...s, places: { ...current.places, ...cleanPlaces(s.places) } });
+    // Watch Later is merged the same way (see mergeLater).
+    if (json.app === 'CTRL-ALT-TUBE') return clean({ ...current, ...s, places: { ...current.places, ...cleanPlaces(s.places) }, later: mergeLater(current.later, s.later) });
     if (!('speedvariation' in s)) throw new Error('Not a settings backup');
     const m = { ...current, ...s };
     const g = s.griditemsperrow || {};
@@ -403,5 +480,5 @@
     return clean(m);
   }
 
-  globalThis.CAT = { SECTIONS, ITEMS, DEFAULTS, CONTROLS, PALETTES, PALETTE_KEYS, clean, inOrder, reorder, importBackup, readArt, logoParts, blocker, channelId, readChannel, CHANNEL_ITEMS, CHANNEL_ID, cleanValue, saveForChannel, VIDEO_ID, MAX_PLACES, cleanPlace };
+  globalThis.CAT = { SECTIONS, ITEMS, DEFAULTS, CONTROLS, PALETTES, PALETTE_KEYS, clean, inOrder, reorder, importBackup, readArt, logoParts, bar, blocker, sameChannel, channelBlocked, MAX_LATER, laterChange, mergeLater, laterList, watchUrl, channelId, readChannel, CHANNEL_ITEMS, CHANNEL_ID, cleanValue, saveForChannel, VIDEO_ID, MAX_PLACES, cleanPlace };
 })();

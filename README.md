@@ -15,12 +15,13 @@ Part of [Cyberdyne Network](https://cyberdynenetwork.com/).
 | | |
 |---|---|
 | **Declutter** | Removes Shorts, promoted videos in feeds and search, banners, popups, news, AI summaries and unwanted search shelves. Every one has its own switch. |
-| **Block** | Hides channels and keywords you never want to see. Add them on the options page, or choose **Block this channel** in the ⋮ menu of any video. |
+| **Block** | Hides channels and keywords you never want to see. Add them on the options page, choose **Block this channel** in the ⋮ menu of any video, or click **Block** beside the channel name in the toolbar popup. |
 | **Channel settings** | Remembers speed, volume, quality, filters, layout and more for single channels. Only what you tick is saved. Everything else follows your global settings. |
 | **Remember My Place** | Saves your position in a video when you click, and returns there next time. Links with their own start time win. |
+| **Watch Later** | Your own Watch Later list, kept on this computer and separate from your Google account. Save from the player or the toolbar popup, and browse it in the popup, Chrome's side panel or the options page. |
 | **Control** | Picks the quality, speed and volume for you, turns autoplay off, stops background tabs from playing, changes speed or volume with the mouse wheel, and lets you choose how far the seek keys skip. |
 | **Resize** | Theater mode by default, a wider player, a mini player while you read comments, a pop-up player, and your choice of videos per row. |
-| **Restyle** | A Cyberdyne theme and more than 60 other palettes, your own colours, your own logo in place of YouTube’s, custom CSS and video filters. |
+| **Restyle** | A Cyberdyne theme and more than 60 other palettes, your own colours, your own progress bar in one colour or a two-colour gradient, your own logo in place of YouTube’s, custom CSS and video filters. |
 
 Buttons in the player, shown only if you want them. Pin your favourites beside ••• in YouTube's own control bar to skip opening the panel, and put both in the order you like.
 
@@ -33,8 +34,11 @@ Buttons in the player, shown only if you want them. Pin your favourites beside �
 - **Flip** and **video filters**
 - **Info cards and end screens**: show or hide them
 - **Remember My Place**: saves your position in the video. Lit when there is one. Right-click to clear it
+- **Watch Later**: saves the video to your list, or takes it off. Lit when it's saved
 - **Channel settings**: saves settings for the channel you're watching. Lit when it has any
 - **Block channel**: hides the channel you're watching everywhere else
+
+The toolbar icon opens a small popup: **Save**, **Remember** and **Channel** for the video in your tab, your five newest Watch Later videos, and **View all** to open the whole list in Chrome's side panel. The gear opens the options page, or, if you turn on **Open popup settings in side panel**, the settings in the side panel instead. The side panel has both: Watch Later and Settings, a click apart.
 
 Every button and quality level can have its own keyboard shortcut. None are set to begin with; add them from the options page or at `chrome://extensions/shortcuts`.
 

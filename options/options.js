@@ -1,4 +1,6 @@
 const $ = (id) => document.getElementById(id);
+// Inside the side panel the page drops its own header, and lays itself out for the width.
+if (new URLSearchParams(location.search).has('panel')) document.documentElement.classList.add('in-panel');
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 let S = CAT.DEFAULTS;
 
@@ -13,7 +15,8 @@ let saving = 0;
 async function save(changes, message = 'Saved') {
   S = CAT.clean({ ...S, ...changes });
   saving++;
-  try { await chrome.storage.local.set({ settings: S }); } finally { saving--; }
+  // Watch Later and saved places also change on YouTube, in the popup and in the side panel, so the stored ones are kept unless changed here.
+  try { await CAT.editSettings((stored) => { for (const k of ['later', 'places']) if (!(k in changes)) S[k] = stored[k]; return S; }); } finally { saving--; }
   syncParents();
   showChannels();
   if (message) say(message);
@@ -61,6 +64,7 @@ $('forget').firstElementChild.onclick = async () => {
 };
 
 
+let laterBox = null;
 function field(i) {
   const id = 'o-' + i.key;
   const text = el('span', {}, i.label);
@@ -71,6 +75,7 @@ function field(i) {
   if (i.parent) row.dataset.parent = i.parent;
   if (i.when) row.dataset.when = i.when.join(' ');
 
+  if (i.part) return document.createDocumentFragment(); // drawn in its option's row
   if (CAT.CONTROL_TYPES.includes(i.type)) {
     const c = CAT.control(i, async (v) => { await save({ [i.key]: v }); c.value = S[i.key]; });
     c.el.id = id;
@@ -84,6 +89,38 @@ function field(i) {
       render();
     };
     row.append(label, s);
+  } else if (i.type === 'bar') {
+    // One row: the style, then one colour for Solid or two for Gradient. Until you change something, it shows what the palette uses.
+    const style = el('select', { id }, el('option', { value: 'solid', textContent: 'Solid' }), el('option', { value: 'gradient', textContent: 'Gradient' }));
+    const pick = (key, name) => {
+      const c = CAT.control({ type: 'color' }, (v) => keep({ barstyle: CAT.bar(S).style, [key]: v }));
+      Object.assign(c.el, { id: 'o-' + key, title: name });
+      c.el.setAttribute('aria-label', name);
+      return c;
+    };
+    const solid = pick('barsolid', 'Progress bar colour'), left = pick('barleft', 'Left colour'), right = pick('barright', 'Right colour');
+    const back = el('button', { type: 'button', className: 'btn ghost', textContent: 'Match the palette' });
+    const show = () => {
+      const b = CAT.bar(S);
+      style.value = b.style;
+      Object.assign(solid, { value: b.solid }); left.value = b.left; right.value = b.right;
+      solid.el.hidden = b.style !== 'solid';
+      left.el.hidden = right.el.hidden = b.style !== 'gradient';
+      back.hidden = !b.custom;
+    };
+    const keep = async (changes, message) => { await save(changes, message); show(); };
+    style.onchange = () => keep({ barstyle: style.value });
+    back.onclick = async () => {
+      await keep({ barstyle: '', barsolid: '', barleft: CAT.DEFAULTS.barleft, barright: CAT.DEFAULTS.barright }, 'The progress bar follows the palette again');
+      style.focus();
+    };
+    show();
+    row.append(label, el('div', { className: 'bar-pick' }, back, style, solid.el, left.el, right.el));
+  } else if (i.type === 'later') {
+    laterBox = CAT.laterView({ tools: true });
+    laterBox.update(S.later);
+    row.className += ' block';
+    row.append(laterBox.el);
   } else if (i.type === 'list') {
     const t = el('textarea', { id, value: S[i.key], spellcheck: false, rows: 5 });
     t.onchange = async () => { await save({ [i.key]: t.value }); t.value = S[i.key]; };
@@ -355,13 +392,16 @@ $('file').onchange = async () => {
   const f = $('file').files[0];
   $('file').value = '';
   if (!f) return;
+  // Read what's stored now, so the merge includes videos saved anywhere since this page opened.
+  const current = CAT.clean((await chrome.storage.local.get('settings')).settings);
   let next;
-  try { next = CAT.importBackup(JSON.parse(await f.text()), S); } catch { return say("That file isn't a settings backup"); }
-  await save(next, 'Settings imported');
+  try { next = CAT.importBackup(JSON.parse(await f.text()), current); } catch { return say("That file isn't a settings backup"); }
+  const added = Object.keys(next.later).length - Object.keys(current.later).length;
+  try { await save(next, added ? `Settings imported, with ${added.toLocaleString()} new Watch Later video${added === 1 ? '' : 's'}` : 'Settings imported'); } catch { S = current; say("Chrome's storage is full, so the backup wasn't imported"); }
   render();
 };
 $('reset').onclick = async () => {
-  if (!confirm('Reset every option, including your channel settings, saved positions, block lists, CSS, script and logo? This can’t be undone.')) return;
+  if (!confirm('Reset every option, including your channel settings, saved positions, Watch Later, block lists, CSS, script and logo? This can’t be undone.')) return;
   await save(CAT.DEFAULTS, 'Options reset');
   render();
 };
@@ -375,8 +415,11 @@ const sorted = (v) => JSON.stringify(v, (_, x) => (x && typeof x === 'object' &&
 chrome.storage.onChanged.addListener(async (c) => {
   if (!c.settings) return;
   const { settings } = await chrome.storage.local.get('settings');
-  if (saving || sorted(settings) === sorted(S)) return;
-  S = CAT.clean(settings);
+  const next = CAT.clean(settings);
+  // A change to Watch Later alone redraws only its list, so a search being typed there isn't lost.
+  if (laterBox && sorted(next.later) !== sorted(S.later)) { S.later = next.later; laterBox.update(S.later); }
+  if (saving || sorted(next) === sorted(S)) return;
+  S = next;
   render();
   if (ordering.open) { drop(false); drawOrder(); }
 });

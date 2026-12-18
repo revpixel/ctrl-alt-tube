@@ -9,7 +9,7 @@
   function push(raw) {
     // main.js keeps a copy of what it gets in YouTube's storage, so the custom code, logo, block lists, saved channels and places stay on this side.
     const s = CAT.clean(raw);
-    const { customcss, customscript, customtheme, logotext, logoimage, blockedchannels, blockedkeywords, channels, places, controlsorder, quickorder, ...rest } = s;
+    const { customcss, customscript, customtheme, logotext, logoimage, blockedchannels, blockedkeywords, channels, places, later, controlsorder, quickorder, ...rest } = s;
     S = s;
     blocked = CAT.blocker(s);
     const parts = CAT.logoParts(s);
@@ -20,7 +20,7 @@
     if (logoStyle.textContent && !logoStyle.isConnected) (document.head || root).append(logoStyle);
     rest.controls = CAT.inOrder(rest.controls, controlsorder);
     rest.quickcontrols = CAT.inOrder(rest.quickcontrols, quickorder);
-    forPage = { ...rest, logo: parts, blocks: !!blocked };
+    forPage = { ...rest, logo: parts, bar: CAT.bar(s), blocks: !!blocked };
     tell();
     tellPlace();
     if (window === top) { blockAll(); showPanel(); }
@@ -44,9 +44,9 @@
     if (window === top) showPanel();
   });
 
-  // Likewise, it hears the saved place of the video it's showing, and no other.
+  // Likewise, it hears the saved place of the video it's showing, and whether that one is in Watch Later. No others.
   function tellPlace(more) {
-    if (video) send('ctrl-alt-tube-place', { id: video, at: Object.hasOwn(S.places, video) ? S.places[video] : null, ...more });
+    if (video) send('ctrl-alt-tube-place', { id: video, at: Object.hasOwn(S.places, video) ? S.places[video] : null, later: Object.hasOwn(S.later, video), ...more });
   }
   document.addEventListener('ctrl-alt-tube-video', (e) => {
     video = CAT.VIDEO_ID.test(e.detail) ? e.detail : '';
@@ -66,6 +66,33 @@
       return { places: { ...places, [id]: place } };
     }).then(() => send('ctrl-alt-tube-place-done', { done, at: place }));
   });
+
+  // Watch Later, from the player button. The page gives the title and channel it shows, and the list keeps only those.
+  document.addEventListener('ctrl-alt-tube-save-later', (e) => {
+    const { id, title, author, save } = JSON.parse(e.detail);
+    if (id !== video || !video) return;
+    let done = '';
+    edit((s) => {
+      const r = CAT.laterChange(s.later, id, save ? { title, channel: author || (channel?.name ?? '') } : null);
+      done = r.done;
+      return r.later && { later: r.later };
+    }).then(() => send('ctrl-alt-tube-later-done', { done }), () => send('ctrl-alt-tube-later-done', { done: 'error' }));
+  });
+
+  // The video this tab shows, for the toolbar popup. Only on a watch page, and only what the player itself shows.
+  function nowPlaying() {
+    if (location.pathname !== '/watch' || !video) return null;
+    let d = {};
+    const hear = (e) => { d = JSON.parse(e.detail); };
+    document.addEventListener('ctrl-alt-tube-video-info', hear, { once: true });
+    document.dispatchEvent(new CustomEvent('ctrl-alt-tube-ask-video'));
+    document.removeEventListener('ctrl-alt-tube-video-info', hear);
+    if (d.id !== video) return null;
+    // For blocking, the channel must have an address and be the one the player says is playing. Otherwise the popup offers no Block.
+    const owner = ownerChannel();
+    const sure = !!owner?.id && !!d.author && owner.name.toLowerCase() === d.author.trim().replace(/\s+/g, ' ').toLowerCase();
+    return { id: video, title: d.title || '', channel: d.author || channel?.name || '', channelId: channel?.id || '', owner: sure ? owner : null };
+  }
 
   // When the extension is updated or reloaded, pages that were already open are cut off from it until they're refreshed.
   function connected() {
@@ -152,7 +179,17 @@
   document.addEventListener('ctrl-alt-tube-request', (e) => { if (window === top && e.detail === 'channel-settings' && connected()) togglePanel(); });
 
   if (window !== top) return;
-  chrome.runtime.onMessage.addListener((m) => { if (m?.command) send('ctrl-alt-tube-command', m.command); });
+  chrome.runtime.onMessage.addListener((m, sender, reply) => {
+    if (m?.command) send('ctrl-alt-tube-command', m.command);
+    else if (m?.request === 'now-playing') reply(nowPlaying());
+    // The popup's Block and Unblock, for the channel it was shown. It checks again that this is still the channel playing.
+    else if (m?.request === 'block-channel') {
+      const c = nowPlaying()?.owner;
+      if (!c || c.id !== m.id) return reply({ done: 'changed' });
+      (m.block ? blockChannel(c.name, c.id) : unblockChannel(c.name, c.id)).then(() => reply({ done: 'ok' }), () => reply({ done: 'error' }));
+      return true;
+    }
+  });
 
   // Shelf titles are the only thing that tells these sections apart.
   const SEARCH = [
@@ -254,20 +291,25 @@
   }
   async function blockChannel(name, id) {
     const line = [name, id].filter(Boolean).join(' ');
-    const me = CAT.readChannel(line);
-    const same = (l) => { const c = CAT.readChannel(l); return (c.id && c.id === me.id) || (c.name && c.name === me.name); };
+    const same = (l) => CAT.sameChannel({ name, id }, l);
     let already = false;
     await saveChannels((all) => ((already = all.some(same)) ? all : [...all, line]));
-    say(`${name || id} is ${already ? 'already ' : ''}blocked`, already ? 'Unblock' : 'Undo', async () => {
-      await saveChannels((all) => all.filter((l) => !same(l)));
-      say(`${name || id} is no longer blocked`);
-    });
+    say(`${name || id} is ${already ? 'already ' : ''}blocked`, already ? 'Unblock' : 'Undo', () => unblockChannel(name, id));
+  }
+  async function unblockChannel(name, id) {
+    await saveChannels((all) => all.filter((l) => !CAT.sameChannel({ name, id }, l)));
+    say(`${name || id} is no longer blocked`);
+  }
+  // The channel of the video on this watch page, from the link under the video.
+  function ownerChannel() {
+    const link = document.querySelector('ytd-watch-flexy:not([hidden]) ytd-video-owner-renderer ytd-channel-name a[href]');
+    const name = text(link);
+    return name ? { name, id: CAT.channelId(link.getAttribute('href')) } : null;
   }
   document.addEventListener('ctrl-alt-tube-request', (e) => {
     if (e.detail !== 'block-channel') return;
-    const link = document.querySelector('ytd-watch-flexy:not([hidden]) ytd-video-owner-renderer ytd-channel-name a[href]');
-    const name = text(link);
-    if (name) blockChannel(name, CAT.channelId(link.getAttribute('href'))); else say('Open a video first, then block its channel');
+    const c = ownerChannel();
+    if (c) blockChannel(c.name, c.id); else say('Open a video first, then block its channel');
   });
 
   // ---------------------------------------------------------------- YouTube's own progress in links

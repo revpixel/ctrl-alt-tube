@@ -85,7 +85,7 @@
     if (on('comments', 'hidecomments')) tokens.push('hidecomments');
     if (on('related', 'hiderelated')) tokens.push('hiderelated');
     if (on('cards', 'hidecardsendscreens')) tokens.push('hidecardsendscreens');
-    if (S.theme === 'colors') tokens.push('themecolors', ...(S.preset === 'Cyberdyne' ? ['cyberdyne'] : []));
+    if (S.theme === 'colors') tokens.push('themecolors', ...(S.preset === 'Cyberdyne' ? ['cyberdyne'] : []), ...S.bar.tokens);
     if (S.gridvideos || S.gridchannelvideos || S.blocks) tokens.push('customrows');
     if (POPUP) tokens.push('popup');
     if (Array.isArray(S.logo)) tokens.push(...S.logo);
@@ -93,6 +93,7 @@
 
     if (S.theme !== 'off') root.setAttribute('dark', '');
     for (const k of ['accent', 'background', 'second', 'hover', 'text', 'dim']) root.style.setProperty('--cat-' + k, S['color' + k]);
+    for (const k of ['solid', 'left', 'right', 'dot']) root.style.setProperty('--cat-bar-' + k, S.bar[k]);
     root.style.setProperty('--cat-logo-color', S.logocustomcolor);
     root.style.setProperty('--cat-logo-size', (S.logosize || 100) / 100);
 
@@ -394,9 +395,10 @@
 
   // place: where this video is saved, or null. resumeAt: a jump still to make, at most once each time a video is opened.
   // calmAt: a new quality can restart the stream from the beginning just after it's chosen, which would undo a jump made before then.
-  let place = null, resumeAt = null, asking = false, leftPage = false, cameBack = 0, calmAt = 0;
+  let place = null, resumeAt = null, asking = false, leftPage = false, cameBack = 0, calmAt = 0, later = false;
   function askPlace() {
     place = resumeAt = null;
+    later = false;
     asking = true;
     document.dispatchEvent(new CustomEvent('ctrl-alt-tube-video', { detail: videoId }));
   }
@@ -405,9 +407,10 @@
     return (EMBED || q.get('v') === videoId) && ['t', 'start', 'time_continue'].some((k) => q.has(k) || h.has(k));
   }
   document.addEventListener('ctrl-alt-tube-place', (e) => {
-    const { id, at, progress } = JSON.parse(e.detail);
+    const { id, at, progress, later: saved } = JSON.parse(e.detail);
     if (!S || id !== videoId) return;
     place = at;
+    later = !!saved;
     // Only the first answer can lead to a jump. Later ones are changes made while watching.
     if (asking && S.rememberplace && S.resumeplace && (progress || !linkHasTime())) resumeAt = at;
     asking = false;
@@ -441,6 +444,29 @@
     const { done, at } = JSON.parse(e.detail);
     toast({ saved: `Place saved at ${clock(at)}`, updated: `Place updated to ${clock(at)}`, cleared: 'Saved place cleared', none: 'No place saved in this video',
       full: 'No room for more places. Clear some first' }[done] || "Couldn't save your place");
+  });
+
+  // ---------------------------------------------------------------- Watch Later
+
+  // Click to save the video, click again to remove it. Nothing else is ever added or taken away.
+  function toggleLater() {
+    const p = getPlayer();
+    if (!p || !videoId) return toast('Open a video first');
+    if (!later && isAd(p)) return toast('Wait for the ad to end, then save the video');
+    const d = p.getVideoData?.() || {};
+    const mine = d.video_id === videoId;
+    document.dispatchEvent(new CustomEvent('ctrl-alt-tube-save-later', { detail: JSON.stringify({ id: videoId, save: !later, title: mine ? d.title : '', author: mine ? d.author : '' }) }));
+  }
+  document.addEventListener('ctrl-alt-tube-later-done', (e) => {
+    const { done } = JSON.parse(e.detail);
+    toast({ saved: 'Saved to Watch Later', already: 'Already in Watch Later', removed: 'Removed from Watch Later', none: 'Not in Watch Later',
+      full: 'Watch Later is full. Remove some videos first' }[done] || "Couldn't change Watch Later. Chrome's storage may be full");
+  });
+  // The toolbar popup asks which video this is.
+  document.addEventListener('ctrl-alt-tube-ask-video', () => {
+    const d = getPlayer()?.getVideoData?.() || {};
+    const mine = !!videoId && d.video_id === videoId;
+    document.dispatchEvent(new CustomEvent('ctrl-alt-tube-video-info', { detail: JSON.stringify({ id: videoId, title: mine ? d.title : '', author: mine ? d.author : '' }) }));
   });
 
   // ---------------------------------------------------------------- video lifecycle
@@ -825,6 +851,7 @@
     'keyboard-shortcuts': () => window.open('https://support.google.com/youtube/answer/7631406', '_blank', 'noopener'),
     'remember-place': () => savePlace(),
     'forget-place': () => savePlace(true),
+    'watch-later': toggleLater,
     'channel-settings': () => (EMBED ? toast('Open the video on YouTube to change its channel settings') : request('channel-settings')),
     'block-channel': () => (EMBED ? toast('Open the video on YouTube to block its channel') : request('block-channel')),
     'custom-script': () => request('custom-script'),
@@ -862,6 +889,7 @@
     screenshot: ['Screenshot', 'M9 4 7.500 6H3v14h18V6h-4.500L15 4zm3 4.500a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9zm0 2a2.500 2.500 0 1 0 0 5 2.500 2.500 0 0 0 0-5z'],
     'keyboard-shortcuts': ["YouTube's keyboard shortcuts", 'M2 6h20v12H2zm2 2v8h16V8zm1.500 1.500h2v2h-2zm3.500 0h2v2H9zm3.500 0h2v2h-2zm3.500 0h2v2h-2zM8 13h8v2H8z'],
     'remember-place': ['Remember My Place', 'M6 3h12v18l-6-4-6 4zm2 2v12.300l4-2.700 4 2.700V5z'],
+    'watch-later': ['Watch Later', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 2h2v4.600l3.200 1.900-1 1.700L11 12.700z'],
     'channel-settings': ['Channel settings. Lit when this channel has its own', 'M12 3a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm0 2a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM3 20c0-3.700 3.300-6 8-6v2c-3.400 0-5.600 1.300-5.950 3H11v2H3zm10-5h3.200a2 2 0 0 1 3.600 0H22v2h-2.200a2 2 0 0 1-3.600 0H13zm0 4h1.200a2 2 0 0 1 3.600 0H22v2h-4.200a2 2 0 0 1-3.600 0H13z'],
     'block-channel': ['Block this channel', 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 0 1 4.200 1.400l-9.800 9.800A7 7 0 0 1 12 5zm0 14a7 7 0 0 1-4.200-1.400l9.800-9.800A7 7 0 0 1 12 19z'],
     'custom-script': ['Run the custom script', 'M8.600 7 10 8.400 6.400 12l3.600 3.600L8.600 17l-5-5zm6.800 0-1.400 1.400 3.600 3.600-3.600 3.600 1.400 1.400 5-5z'],
@@ -998,13 +1026,17 @@
     const state = {
       loop: loop.on, 'reverse-playlist': reversed, 'volume-booster': !!live.boost, 'cards-end-screens': on('cards', 'hidecardsendscreens'),
       'cinema-mode': on('cinema', 'cinemamode'), size: on('wide', 'wideplayer'), 'video-filters': on('filters', 'applyvideofilters'),
-      'flip-horizontally': flip.h, 'flip-vertically': flip.v, 'channel-settings': Object.keys(own).length > 0, 'remember-place': place !== null,
+      'flip-horizontally': flip.h, 'flip-vertically': flip.v, 'channel-settings': Object.keys(own).length > 0, 'remember-place': place !== null, 'watch-later': later,
     };
     for (const b of [...bar.children, ...quick.children]) {
       const id = b.dataset.id;
       if (id in state) b.setAttribute('aria-pressed', String(state[id]));
       if (id === 'remember-place') {
         const t = place === null ? 'Remember My Place' : `Saved position: ${clock(place)}. Click to update it, right-click to clear it`;
+        if (b.title !== t) { b.title = t; b.setAttribute('aria-label', t); }
+      }
+      if (id === 'watch-later') {
+        const t = later ? 'Saved to Watch Later. Click to remove it' : 'Watch Later';
         if (b.title !== t) { b.title = t; b.setAttribute('aria-label', t); }
       }
       if (id === 'speed') { const t = fmt(getVideo()?.playbackRate ?? 1); if (b.textContent !== t) b.textContent = t; }

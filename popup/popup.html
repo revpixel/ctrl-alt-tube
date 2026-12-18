@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>CTRL-ALT-TUBE</title>
+  <link rel="stylesheet" href="../src/theme.css">
+  <link rel="stylesheet" href="../src/later.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body class="popup">
+  <header class="top">
+    <img src="../icons/icon.svg" alt="" width="20" height="20">
+    <span class="brand">CTRL-ALT-TUBE</span>
+    <button class="btn ghost icon" id="settings" type="button" title="Settings" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.830-2.830l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.830-2.830l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.830 2.830l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+  </header>
+  <main>
+    <!-- Shown only on a YouTube video. -->
+    <section id="video" aria-labelledby="now-title" hidden>
+      <h2 class="label" id="now-title">Now playing</h2>
+      <p class="v-title" id="v-title"></p>
+      <p class="v-channel"><span id="v-channel"></span><span class="v-more" id="v-block" hidden><button class="link warn" id="block" type="button"></button></span><span class="v-more" id="v-place" hidden><span id="v-at"></span> <button class="link" id="forget" type="button">Clear</button></span></p>
+      <div class="actions">
+        <button class="act" id="later" type="button"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zm0 2a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm-1 2h2v4.600l3.200 1.900-1 1.700L11 12.700z"/></svg><span></span></button>
+        <button class="act" id="place" type="button"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4zm2 2v12.300l4-2.700 4 2.700V5z"/></svg><span></span></button>
+        <button class="act" id="channel" type="button"><svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm0 2a2.500 2.500 0 1 1 0 5 2.500 2.500 0 0 1 0-5zM3 20c0-3.700 3.300-6 8-6v2c-3.400 0-5.600 1.300-5.950 3H11v2H3zm10-5h3.200a2 2 0 0 1 3.600 0H22v2h-2.200a2 2 0 0 1-3.600 0H13zm0 4h1.200a2 2 0 0 1 3.600 0H22v2h-4.200a2 2 0 0 1-3.600 0H13z"/></svg><span></span></button>
+      </div>
+    </section>
+    <p class="quiet" id="no-video" hidden>Refresh this YouTube tab to use its buttons here.</p>
+    <section aria-labelledby="list-title">
+      <div class="section-head">
+        <h2 class="label" id="list-title">Watch Later <span class="count" id="count"></span></h2>
+        <button class="link" id="panel" type="button" aria-label="View all of Watch Later in the side panel">View all <span aria-hidden="true">→</span></button>
+      </div>
+      <div id="list"></div>
+    </section>
+  </main>
+  <script src="../src/schema.js"></script>
+  <script src="../src/later.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

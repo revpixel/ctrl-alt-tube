@@ -191,12 +191,15 @@
   // ---------------------------------------------------------------- speed and volume
 
   let speed = null; // what we last chose; survives moving between videos in this tab
+  let boost = null, quietRate = null; // the speed boost (below): { code, from, to } while its key is held, and the speed it just put back
   const round = (n) => Math.round(n * 100) / 100;
   const fmt = (n) => `${round(n)}×`;
 
-  // YouTube resets custom speeds on every new stream; live streams must stay at 1.
+  // YouTube resets custom speeds on every new stream; live streams must stay at 1. A boost being held is kept the same way.
   function keepSpeed() {
-    if (speed !== null && getVideo()?.playbackRate !== speed && !getPlayer()?.getVideoData?.().isLive) setSpeed(speed, true);
+    const want = boost ? boost.to : speed;
+    if (want === null || getVideo()?.playbackRate === want || getPlayer()?.getVideoData?.().isLive) return;
+    if (boost) rateOnly(want); else setSpeed(speed, true);
   }
   let volumeBefore = null; // from before a channel's own volume, to go back to afterwards
   function startVolume() {
@@ -209,6 +212,7 @@
   function setSpeed(n, quiet) {
     const p = getPlayer(), v = getVideo();
     if (!p || !v || isAd(p)) return;
+    boost = null; // a speed you choose while holding the boost key is the one that stays
     speed = round(Math.min(16, Math.max(0.07, n)));
     if (p.getAvailablePlaybackRates?.().includes(speed)) p.setPlaybackRate(speed);
     if (v.playbackRate !== speed) v.playbackRate = speed;
@@ -256,6 +260,44 @@
     e.stopImmediatePropagation();
     stepSpeed(e.key === '>' ? 1 : -1);
   }, true);
+
+  // ---------------------------------------------------------------- temporary speed boost
+
+  // While the hold key is down the video plays at the boost speed, and letting go puts back exactly the speed it had.
+  // Only the video's own rate changes, so the speed kept for this tab, a channel's speed and YouTube's own stay as they were.
+  // Anything that could swallow the key's release ends the boost: leaving the tab or window, a menu, full screen, the next video, an ad.
+  const rateOnly = (n) => { const v = getVideo(); if (!v || v.playbackRate === n) return false; v.playbackRate = n; return true; };
+  // Places where a key press is for something else: typing, YouTube's menus and dialogs, the Channel settings panel.
+  const BUSY = 'input, textarea, select, [role="textbox"], [role="menu"], [role="menuitem"], [role="listbox"], [role="dialog"], tp-yt-paper-dialog, .ytp-popup, .cat-channel';
+  // YouTube's own keys, by what they type. The options page refuses these, but a keyboard layout can change after choosing.
+  const YOUTUBE_TYPES = /^[kjlftimcowasd0-9,.<>+\-=[\]\/? ]$/i;
+  function endBoost(putBack = true) {
+    if (!boost) return;
+    const { from } = boost;
+    boost = null;
+    if (putBack && !isAd(getPlayer()) && rateOnly(from)) { quietRate = from; toast('Speed ' + fmt(from)); }
+    refreshToolbar();
+  }
+  document.addEventListener('keydown', (e) => {
+    if (!S?.speedboost || !S.speedboostkey || e.code !== S.speedboostkey) return;
+    if (boost) { e.preventDefault(); e.stopPropagation(); return; } // the key repeating while it's held, or a second press with no release between
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || e.isComposing || YOUTUBE_TYPES.test(e.key) || !(isWatch() || EMBED)) return;
+    if (e.composedPath().some((n) => n.isContentEditable || n.matches?.(BUSY))) return;
+    const p = getPlayer(), v = getVideo();
+    if (!p || !v || isAd(p) || timeless(p, v)) return; // ads and live streams keep their speed
+    e.preventDefault();
+    e.stopPropagation();
+    boost = { code: e.code, from: round(v.playbackRate), to: S.speedboostspeed };
+    rateOnly(boost.to);
+    toast('Boost ' + fmt(boost.to));
+    refreshToolbar();
+  }, true);
+  document.addEventListener('keyup', (e) => { if (boost && e.code === boost.code) { e.preventDefault(); e.stopPropagation(); endBoost(); } }, true);
+  addEventListener('blur', () => endBoost());
+  document.addEventListener('visibilitychange', () => { if (document.hidden) endBoost(); });
+  document.addEventListener('fullscreenchange', () => endBoost());
+  document.addEventListener('contextmenu', () => endBoost(), true);
+  addEventListener('pagehide', () => endBoost());
 
   // ---------------------------------------------------------------- seek keys
 
@@ -361,6 +403,8 @@
     if (has('miniplayer', 'miniplayersize', 'miniplayerposition')) root.removeAttribute('cat-mini');
     if (has('disableautoplay')) autoplayTries = 8;
     if (Object.keys(S).some((k) => /^(select)?quality/.test(k) && changed.has(k))) qualityDone = false;
+    if (boost && (!S.speedboost || S.speedboostkey !== boost.code)) endBoost();
+    else if (boost && has('speedboostspeed')) { boost.to = S.speedboostspeed; rateOnly(boost.to); }
     if (!firstVideo) {
       if (has('speed')) { speed = S.speed; keepSpeed(); }
       if (has('volume', 'defaultvolume')) startVolume();
@@ -387,7 +431,7 @@
     const p = getPlayer(), v = getVideo();
     const now = { ...S, wideplayer: on('wide', 'wideplayer'), cinemamode: on('cinema', 'cinemamode'), hidecardsendscreens: on('cards', 'hidecardsendscreens'), hidecomments: on('comments', 'hidecomments'),
       hiderelated: on('related', 'hiderelated'), applyvideofilters: on('filters', 'applyvideofilters'), boostvolume: live.boost ?? S.boostvolume,
-      speed: isAd(p) || !v ? speed ?? S.speed : round(v.playbackRate), volume: Math.round(p?.getVolume?.() ?? S.volume) };
+      speed: isAd(p) || !v ? speed ?? S.speed : boost ? boost.from : round(v.playbackRate), volume: Math.round(p?.getVolume?.() ?? S.volume) };
     document.dispatchEvent(new CustomEvent('ctrl-alt-tube-now', { detail: JSON.stringify(now) }));
   });
 
@@ -504,7 +548,7 @@
       if (S.stopvideos) p.stopVideo(); else p.pauseVideo();
       return;
     }
-    if (isAd(p)) return;
+    if (isAd(p)) { endBoost(false); return; } // the ad is left alone; the video's own speed comes back after it
     if (e.type === 'loadeddata' || e.type === 'playing') {
       // The same video, opened again after visiting another page.
       if (leftPage && e.type === 'loadeddata') { leftPage = false; askPlace(); }
@@ -515,8 +559,14 @@
       mountToolbar();
     }
     if (e.type === 'ratechange') {
+      const r = round(v.playbackRate);
+      if (boost) {
+        // Not the boost: a reset while a stream loads, which keepSpeed puts right, or a speed you chose in YouTube's menu, which ends the boost.
+        if (r === boost.to || v.readyState < 3) return refreshToolbar();
+        boost = null;
+      } else if (r === quietRate) { quietRate = null; return refreshToolbar(); }
       // Follow changes made in YouTube's own menu, but not resets while a stream loads.
-      if (!v.paused && v.readyState >= 3) { speed = round(v.playbackRate); refreshToolbar(); }
+      if (!v.paused && v.readyState >= 3) { speed = r; refreshToolbar(); }
     }
     if (e.type === 'playing' && S.pausevideos && !document.hidden) bus?.postMessage('pause');
   }
@@ -525,6 +575,7 @@
   for (const t of ['pointerdown', 'keydown']) document.addEventListener(t, () => { holdPlay = false; }, true);
 
   function newVideo(p, id) {
+    endBoost();
     videoId = id;
     qualityDone = false;
     findChannel();

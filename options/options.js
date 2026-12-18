@@ -65,6 +65,10 @@ $('forget').firstElementChild.onclick = async () => {
 
 
 let laterBox = null;
+// What each key types on this keyboard, for naming the hold key. Chrome doesn't offer it inside a frame, such as the side panel.
+let layout = null;
+navigator.keyboard?.getLayoutMap?.().then((m) => { layout = m; if (S[HOLD]) render(); }, () => {});
+const HOLD = 'speedboostkey';
 function field(i) {
   const id = 'o-' + i.key;
   const text = el('span', {}, i.label);
@@ -161,6 +165,43 @@ function field(i) {
       box.append(pick, file);
     }
     row.append(label, box);
+  } else if (i.type === 'key') {
+    // Click, then press the key. A refused key says why and waits for another; Esc or leaving the button keeps the one you had.
+    const shown = el('kbd', { className: 'key-now' });
+    const pick = el('button', { type: 'button', className: 'btn', id });
+    const drop = el('button', { type: 'button', className: 'btn ghost', textContent: 'Clear' });
+    const why = el('small', { className: 'key-why', role: 'status' });
+    let listening = false;
+    const name = (code) => CAT.keyName(code, layout?.get(code));
+    const show = (message = '') => {
+      shown.textContent = S[i.key] ? name(S[i.key]) : 'None';
+      shown.classList.toggle('none', !S[i.key]);
+      pick.textContent = listening ? 'Press a key…' : S[i.key] ? 'Change key' : 'Choose key';
+      pick.setAttribute('aria-label', listening ? 'Press the key to hold. Escape cancels.' : `${pick.textContent}: ${i.label}`);
+      drop.hidden = !S[i.key] || listening;
+      why.textContent = message;
+    };
+    const stop = (message) => { listening = false; show(message); };
+    pick.onclick = () => { listening = !listening; show(listening ? 'Press the key you want to hold. Esc cancels.' : ''); };
+    pick.onblur = () => { if (listening) stop(); };
+    pick.onkeydown = async (e) => {
+      if (!listening || e.key === 'Tab') return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.key === 'Escape') return stop();
+      if (e.repeat || /^(Shift|Control|Alt|Meta|OS)/.test(e.code)) return;
+      if (e.ctrlKey || e.altKey || e.metaKey || e.shiftKey) return show('Use a key on its own, without Ctrl, Alt or Shift.');
+      const typed = e.key.length === 1 ? e.key : '';
+      const problem = CAT.holdKeyProblem(e.code, typed);
+      if (problem) return show(problem + ' Press another key, or Esc to cancel.');
+      const before = S[i.key];
+      listening = false;
+      await save({ [i.key]: e.code }, '');
+      show(before && before !== e.code ? `Changed from ${name(before)} to ${name(e.code)}.` : `Hold ${name(e.code)} to boost.`);
+    };
+    drop.onclick = async () => { await save({ [i.key]: '' }, 'Hold key cleared'); show(); pick.focus(); };
+    show();
+    row.append(label, el('div', { className: 'key-pick' }, shown, pick, drop, why));
   } else if (i.type === 'places') {
     const n = Object.keys(S.places).length;
     const b = el('button', { type: 'button', className: 'btn', id, textContent: 'Clear all', disabled: !n });

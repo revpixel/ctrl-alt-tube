@@ -141,6 +141,11 @@
         num('speedvariation', 'Step for the mouse wheel and speed buttons', 0.02, 0.01, 1, 0.01),
         b('overridespeeds', "Go beyond YouTube's preset speeds", true, 'Any speed from 0.07× to 16×, using your step. Applies to the < and > keys too.', all),
       ] },
+      { title: 'Temporary speed boost', channel: true, note: 'Hold your chosen key to temporarily change playback speed. Release it to return to your previous speed.', items: [
+        b('speedboost', 'Enable temporary speed boost', false),
+        num('speedboostspeed', 'Boost speed (×)', 2, 0.07, 16, 0.01, sub('speedboost')),
+        { type: 'key', key: 'speedboostkey', label: 'Hold key', def: '', help: 'A key on its own. YouTube\'s shortcut keys can\'t be chosen.', ...sub('speedboost'), ...all },
+      ] },
       { title: 'Seek intervals', channel: true, items: [
         b('customseek', 'Use custom seek intervals', false, 'For YouTube\'s ← → and J L keys. While this is off, they skip 5 and 10 seconds as usual.'),
         num('seekforward', 'Skip forward (seconds)', 10, 1, 300, 1, sub('customseek')),
@@ -351,6 +356,35 @@
     return (v) => v.ids.some((x) => ids.has(fold(x))) || v.names.some((x) => names.has(fold(x))) || !!re?.test(fold(v.title));
   }
 
+  // ---- the hold key for the speed boost
+  // Stored as the key's place on the keyboard (KeyboardEvent.code), so it still matches when Shift or the layout changes what it types.
+  // Only keys that do nothing on YouTube or in Chrome by themselves. Everything else is refused, with the reason.
+  const HOLD_KEYS = new Set([...'BEGHNPQRUVXYZ'].map((c) => 'Key' + c).concat(['Backquote', 'Semicolon', 'Quote', 'Backslash', 'IntlBackslash', 'IntlRo', 'IntlYen', 'Insert', 'F2', 'F4', 'F8', 'F9']));
+  // YouTube's own single keys, by what they type. Checked against the layout too, since an AZERTY Q types A.
+  const YT_KEYS = { k: 'play and pause', j: 'rewind', l: 'fast forward', f: 'full screen', t: 'theater mode', i: 'the miniplayer', m: 'mute', c: 'captions', o: 'caption opacity',
+    w: '360° videos', a: '360° videos', s: '360° videos', d: '360° videos', ',': 'frame by frame', '.': 'frame by frame', '<': 'speed', '>': 'speed',
+    '+': 'caption size', '-': 'caption size', '=': 'caption size', '[': '360° zoom', ']': '360° zoom', '/': 'search', '?': 'its shortcut list', ' ': 'play and pause' };
+  for (let n = 0; n < 10; n++) YT_KEYS[n] = 'jumping through the video';
+  const BROWSER_KEYS = { F1: 'help', F3: 'find', F5: 'reload', F6: 'the address bar', F7: 'caret browsing', F10: 'the Chrome menu', F11: 'full screen', F12: 'developer tools',
+    Tab: 'moving between controls', Enter: 'pressing buttons', Escape: 'closing things', Backspace: 'editing text', Delete: 'editing text', PageUp: 'scrolling', PageDown: 'scrolling',
+    Home: 'jumping to the start', End: 'jumping to the end', PrintScreen: 'screenshots' };
+  // Why a key can't be the hold key, or '' if it can. `typed` is what it types on this keyboard, when that is known.
+  function holdKeyProblem(code, typed = '') {
+    if (typeof code !== 'string' || !code) return 'Press a key';
+    const t = typed.toLowerCase();
+    if (YT_KEYS[t]) return `YouTube uses ${typed === ' ' ? 'Space' : typed.toUpperCase()} for ${YT_KEYS[t]}.`;
+    if (/^(Shift|Control|Alt|Meta|OS|CapsLock|NumLock|ScrollLock|Fn|ContextMenu)/.test(code)) return 'Use a key on its own, not Shift, Ctrl, Alt or the Windows key.';
+    if (/^Arrow|^Digit|^Space$|^Minus$|^Equal$|^Comma$|^Period$|^Slash$|^Bracket/.test(code)) return 'YouTube already uses that key.';
+    if (/^Numpad/.test(code)) return 'The number pad turns into arrows and Home and End when Num Lock is off, which YouTube uses.';
+    if (BROWSER_KEYS[code]) return `Chrome uses ${code} for ${BROWSER_KEYS[code]}.`;
+    if (/^(Media|Audio|Browser|Launch|Volume|Power|Sleep|Wake|Eject)/.test(code)) return 'That key belongs to your computer, not to the page.';
+    if (/^Key[A-Z]$/.test(code) && YT_KEYS[code.slice(3).toLowerCase()]) return `YouTube uses ${code.slice(3)} for ${YT_KEYS[code.slice(3).toLowerCase()]}.`;
+    return HOLD_KEYS.has(code) ? '' : "That key can't be used. Try a letter such as B, G or H.";
+  }
+  // A name for a key, from what it types where that is known.
+  const keyName = (code, typed = '') => (!code ? '' : typed && typed.trim() ? typed.toUpperCase() : /^Key[A-Z]$/.test(code) ? code.slice(3)
+    : { Backquote: '`', Semicolon: ';', Quote: "'", Backslash: '\\', IntlBackslash: '\\ (beside Shift)', IntlRo: 'Ro', IntlYen: 'Yen' }[code] || code);
+
   // A sane version of a value for this option, or undefined if there isn't one.
   function cleanValue(i, v) {
     if (v === undefined || v === null) return undefined;
@@ -363,6 +397,7 @@
     if (typeof v !== 'string') return undefined;
     if (i.type === 'color') return /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : undefined;
     if (i.type === 'art') return readArt(v) ? v : undefined;
+    if (i.type === 'key') return v === '' || !holdKeyProblem(v) ? v : undefined;
     return i.type === 'list' ? lines(v).join('\n') : v;
   }
 
@@ -480,5 +515,5 @@
     return clean(m);
   }
 
-  globalThis.CAT = { SECTIONS, ITEMS, DEFAULTS, CONTROLS, PALETTES, PALETTE_KEYS, clean, inOrder, reorder, importBackup, readArt, logoParts, bar, blocker, sameChannel, channelBlocked, MAX_LATER, laterChange, mergeLater, laterList, watchUrl, channelId, readChannel, CHANNEL_ITEMS, CHANNEL_ID, cleanValue, saveForChannel, VIDEO_ID, MAX_PLACES, cleanPlace };
+  globalThis.CAT = { SECTIONS, ITEMS, DEFAULTS, CONTROLS, PALETTES, PALETTE_KEYS, clean, inOrder, reorder, importBackup, readArt, logoParts, bar, blocker, sameChannel, channelBlocked, MAX_LATER, laterChange, mergeLater, laterList, watchUrl, channelId, readChannel, CHANNEL_ITEMS, CHANNEL_ID, cleanValue, saveForChannel, VIDEO_ID, MAX_PLACES, cleanPlace, holdKeyProblem, keyName, YT_KEYS };
 })();

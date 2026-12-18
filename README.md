@@ -19,7 +19,7 @@ Part of [Cyberdyne Network](https://cyberdynenetwork.com/).
 | **Channel settings** | Remembers speed, volume, quality, filters, layout and more for single channels. Only what you tick is saved. Everything else follows your global settings. |
 | **Remember My Place** | Saves your position in a video when you click, and returns there next time. Links with their own start time win. |
 | **Watch Later** | Your own Watch Later list, kept on this computer and separate from your Google account. Save from the player or the toolbar popup, and browse it in the popup, Chrome's side panel or the options page. |
-| **Control** | Picks the quality, speed and volume for you, turns autoplay off, stops background tabs from playing, changes speed or volume with the mouse wheel, and lets you choose how far the seek keys skip. |
+| **Control** | Picks the quality, speed and volume for you, turns autoplay off, stops background tabs from playing, changes speed or volume with the mouse wheel, lets you choose how far the seek keys skip, and speeds up while you hold a key you choose. |
 | **Resize** | Theater mode by default, a wider player, a mini player while you read comments, a pop-up player, and your choice of videos per row. |
 | **Restyle** | A Cyberdyne theme and more than 60 other palettes, your own colours, your own progress bar in one colour or a two-colour gradient, your own logo in place of YouTube’s, custom CSS and video filters. |
 

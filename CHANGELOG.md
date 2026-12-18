@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- New: temporary speed boost. Hold a key you choose and the video plays faster (2× to start); let go and it goes back to exactly the speed it had. Turn it on under Playback, then click Choose key and press the key you want. There's no key until you pick one, and YouTube's and Chrome's own keys can't be chosen. It's left alone while you type, in menus, during ads and on live streams, and it never changes your saved speed. The switch and boost speed can also be saved for single channels.
+
 ## 1.3.1
 
 - New: Watch Later, a list of videos to watch later that stays on your computer. It's separate from YouTube's Watch Later and your Google account. Save or remove a video with the new Watch Later player button, which you can pin and reorder like the others. Nothing is ever added or removed for you.

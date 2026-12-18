@@ -111,6 +111,14 @@ footer a { color: var(--text); font-weight: 600; }
 .bar-pick select { width: 120px; }
 .bar-pick [hidden] { display: none; }
 
+/* The hold key: the key in use, Change and Clear, and why a key was refused */
+.key-pick { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; flex: 0 1 300px; }
+.key-pick [hidden] { display: none; }
+.key-now { min-width: 34px; padding: 4px 9px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 6px; background: var(--surface-solid); color: var(--text); font: 600 13px/1.4 var(--font-mono); text-align: center; }
+.key-now.none { color: var(--muted); font-weight: 400; }
+.row .key-why { flex-basis: 100%; margin: 0; text-align: right; }
+.key-why:empty { display: none; }
+
 /* Inside the side panel: the panel has its own header, and every row gets the full width. */
 .in-panel .shell > header, .in-panel footer { display: none; }
 .in-panel .shell { padding: 4px 14px 32px; }
@@ -123,7 +131,7 @@ footer a { color: var(--text); font-weight: 600; }
 .in-panel .row.sub { padding-left: 24px; }
 .in-panel .row > label { flex: 1 1 180px; min-width: 0; }
 .in-panel :is(select, input[type="text"]) { width: auto; max-width: 100%; min-width: 0; }
-.in-panel .row > :is(select, .art, .bar-pick) { margin-left: auto; }
+.in-panel .row > :is(select, .art, .bar-pick, .key-pick) { margin-left: auto; }
 .in-panel .bar-pick { flex-wrap: wrap; }
 .in-panel .checks { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
 .in-panel legend { padding: 12px 12px 8px; }

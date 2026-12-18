@@ -20,7 +20,7 @@ const icons = Object.fromEntries([16, 32, 48, 128].map((s) => [s, `icons/${s}.pn
 writeFileSync(new URL('../manifest.json', import.meta.url), JSON.stringify({
   manifest_version: 3,
   name: 'CTRL-ALT-TUBE',
-  version: '1.3.1',
+  version: '1.3.2',
   minimum_chrome_version: '135',
   description: 'Take Control. Delete the Distractions. Declutter YouTube and get better player controls.',
   icons,

@@ -17,6 +17,11 @@
   // Toggled from the buttons for this tab only; null means "follow the settings".
   const live = { wide: null, cinema: null, cards: null, comments: null, related: null, filters: null, boost: null };
   const on = (name, key) => live[name] ?? !!S?.[key];
+  // Comments: hidden, with the collapsible header, or as usual. Hiding wins. The shortcut hides them for now, or shows them if they're hidden.
+  const commentsMode = () => (on('comments', 'hidecomments') ? 'hide' : S.collapsecomments ? 'collapse' : 'show');
+  // Open or closed from the Comments header. null until you use it on this video: then it starts as Start comments collapsed says.
+  let commentsOpen = null;
+  const commentsShown = () => commentsOpen ?? !S.commentscollapsed;
   const getPlayer = () => $('#movie_player');
   const getVideo = () => $('#movie_player video.html5-main-video') || $('#movie_player video');
   const isAd = (p) => p?.classList.contains('ad-showing');
@@ -80,9 +85,11 @@
 
   function applyPage() {
     if (!S) return;
-    const tokens = Object.keys(S).filter((k) => S[k] === true && !['wideplayer', 'hidecomments', 'hiderelated', 'hidecardsendscreens'].includes(k));
+    const tokens = Object.keys(S).filter((k) => S[k] === true && !['wideplayer', 'hidecomments', 'collapsecomments', 'commentscollapsed', 'hiderelated', 'hidecardsendscreens'].includes(k));
     if (on('wide', 'wideplayer')) tokens.push('wideplayer');
-    if (on('comments', 'hidecomments')) tokens.push('hidecomments');
+    const comments = commentsMode();
+    if (comments === 'hide') tokens.push('hidecomments');
+    if (comments === 'collapse') tokens.push('collapsecomments', ...(commentsShown() ? [] : ['commentsclosed']));
     if (on('related', 'hiderelated')) tokens.push('hiderelated');
     if (on('cards', 'hidecardsendscreens')) tokens.push('hidecardsendscreens');
     if (S.theme === 'colors') tokens.push('themecolors', ...(S.preset === 'Cyberdyne' ? ['cyberdyne'] : []), ...S.bar.tokens);
@@ -90,6 +97,7 @@
     if (POPUP) tokens.push('popup');
     if (Array.isArray(S.logo)) tokens.push(...S.logo);
     root.setAttribute('cat', tokens.join(' '));
+    if (comments === 'collapse') mountCommentsHead(); // so the header is there the moment the comments close
 
     if (S.theme !== 'off') root.setAttribute('dark', '');
     for (const k of ['accent', 'background', 'second', 'hover', 'text', 'dim']) root.style.setProperty('--cat-' + k, S['color' + k]);
@@ -399,6 +407,7 @@
     for (const [name, key] of Object.entries({ wide: 'wideplayer', cinema: 'cinemamode', cards: 'hidecardsendscreens', comments: 'hidecomments', related: 'hiderelated', filters: 'applyvideofilters' })) if (has(key)) live[name] = null;
     if (has('theatermode', 'wideplayer')) theaterDone = false;
     if (has('newestcomments')) sorted = false;
+    if (has('hidecomments', 'collapsecomments', 'commentscollapsed')) commentsOpen = null;
     if (has('expanddescription')) expanded = false;
     if (has('miniplayer', 'miniplayersize', 'miniplayerposition')) root.removeAttribute('cat-mini');
     if (has('disableautoplay')) autoplayTries = 8;
@@ -576,6 +585,7 @@
 
   function newVideo(p, id) {
     endBoost();
+    if (commentsOpen !== null) { commentsOpen = null; applyPage(); }
     videoId = id;
     qualityDone = false;
     findChannel();
@@ -659,6 +669,7 @@
       if (theaterDone) { if (!here) giveBack('theater'); relayout(); }
     }
     mountToolbar();
+    mountCommentsHead();
     // YouTube takes any click, ours too, as a reason to close an open menu. These can wait until it's closed.
     if ([...document.querySelectorAll('ytd-popup-container tp-yt-iron-dropdown')].some((e) => e.offsetHeight)) return;
     if (S.newestcomments && !sorted) {
@@ -671,9 +682,63 @@
       if (btn && btn.offsetParent) { expanded = true; btn.click(); }
     }
     autoplayOff();
+    closeChat();
   }
   // Cheap poll: these parts arrive lazily and YouTube fires no event for them.
   if (!CHAT) setInterval(() => { if (!document.hidden) tick(); }, 700);
+
+  // Collapse: a Comments header above YouTube's own comments, which stay as they are underneath.
+  // Each video starts open or closed as Start comments collapsed says. After a click it stays how you leave it until the next one.
+  let commentsHead = null;
+  function mountCommentsHead() {
+    const box = $('ytd-watch-flexy ytd-comments');
+    if (!box || commentsMode() !== 'collapse') return;
+    if (!commentsHead) {
+      commentsHead = document.createElement('button');
+      commentsHead.type = 'button';
+      commentsHead.className = 'cat-comments-head';
+      const span = (text, className = '') => Object.assign(document.createElement('span'), { textContent: text, className });
+      commentsHead.append(span('Comments'), span('', 'cat-comments-do')); // no innerHTML: YouTube enforces Trusted Types
+      commentsHead.onclick = () => {
+        commentsOpen = !commentsShown();
+        applyPage();
+        if (!commentsOpen && commentsHead.getBoundingClientRect().top < 0) commentsHead.scrollIntoView({ block: 'start' });
+      };
+    }
+    if (commentsHead.nextElementSibling !== box) box.before(commentsHead);
+    commentsHead.hidden = box.hidden;
+    commentsHead.setAttribute('aria-expanded', commentsShown());
+    commentsHead.lastChild.textContent = commentsShown() ? 'Collapse' : 'Show';
+  }
+
+  // YouTube takes Space for play and pause before the header sees it. This runs first, since this script starts before YouTube's,
+  // and keeps Space and Enter for the header, which then works like any button.
+  for (const t of ['keydown', 'keyup']) {
+    addEventListener(t, (e) => { if ((e.key === ' ' || e.key === 'Enter') && commentsHead && e.target === commentsHead) e.stopImmediatePropagation(); }, true);
+  }
+
+  // Hide chat: when a stream opens with its chat panel open, close it once with YouTube's own Show/Hide chat toggle,
+  // so YouTube's Open panel brings it back. The chat can arrive late, so keep looking for a while,
+  // but stop for this video as soon as you click or press a key outside the player: whatever chat does then is yours.
+  let chatFor = null, chatTries = 0;
+  function closeChat() {
+    const flexy = $('ytd-watch-flexy');
+    const id = flexy?.getAttribute('video-id');
+    if (!id) return;
+    if (id !== chatFor) { chatFor = id; chatTries = 25; }
+    if (!S.hidechat || chatTries <= 0 || flexy.hasAttribute('fullscreen')) return;
+    chatTries--;
+    const frame = $('ytd-live-chat-frame', flexy), toggle = frame && $('#show-hide-button button', frame);
+    // The toggle opens chat as well as closing it, so only ever press it while chat is open.
+    if (!toggle || frame.hasAttribute('collapsed') || !flexy.hasAttribute('live-chat-present-and-expanded') || !frame.offsetHeight) return;
+    chatTries = 0;
+    toggle.click();
+  }
+  for (const t of ['pointerdown', 'keydown']) {
+    document.addEventListener(t, (e) => {
+      if (e.isTrusted && (t === 'pointerdown' || e.key === 'Enter' || e.key === ' ') && !e.composedPath().some((n) => n.id === 'movie_player')) chatTries = 0;
+    }, true);
+  }
 
   const relayout = () => requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
 

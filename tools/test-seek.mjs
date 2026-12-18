@@ -206,7 +206,7 @@ await page.goto('https://www.youtube.com/results?search_query=live+news&sp=EgJAA
 const liveId = await page.evaluate(() => document.querySelector('ytd-video-renderer a[href*="watch?v="]')?.href.match(/v=([\w-]{11})/)[1]);
 await page.goto('https://www.youtube.com/watch?v=' + liveId, { waitUntil: 'domcontentloaded' });
 for (let i = 0; i < 180 && !live; i++) { await wait(500); live = await page.evaluate(() => { const p = document.querySelector('#movie_player'); return !!p?.getVideoData?.().isLive && !p.classList.contains('ad-showing') && p.querySelector('video').readyState >= 2; }).catch(() => false); }
-if (live) { await wait(2500); await page.evaluate(() => { moves.length = 0; }); s = await press('ArrowLeft', 500); check('a live stream keeps YouTube\'s own seeking', !s.says && !s.moves.some((m) => Math.abs(m + 3) < 0.3), s); } else console.log('--   no live stream to test on');
+if (live) { await wait(2500); await page.evaluate(() => { moves.length = 0; }); s = await press('ArrowLeft', 500); /* A live stream drifts by itself as it keeps up with the live edge, so a move near −3 s proves nothing. Every custom seek shows its message. */ check('a live stream keeps YouTube\'s own seeking', !s.says, s); } else console.log('--   no live stream to test on');
 
 check('no errors', !errors.length, errors);
 console.log(failed ? `${failed} failed` : 'All passed');

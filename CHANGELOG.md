@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 1.3.2
 
 - New: temporary speed boost. Hold a key you choose and the video plays faster (2× to start); let go and it goes back to exactly the speed it had. Turn it on under Playback, then click Choose key and press the key you want. There's no key until you pick one, and YouTube's and Chrome's own keys can't be chosen. It's left alone while you type, in menus, during ads and on live streams, and it never changes your saved speed. The switch and boost speed can also be saved for single channels.
+- New: collapsible comments, under Watch page → Page. Enable collapsible comments adds a Comments header above the comments, to collapse and expand them right on the page. Start comments collapsed picks whether each video starts with them open or closed; after that they stay how you leave them until the next video. Hide comments is unchanged and wins over both. Each can also be saved for single channels.
+- Changed: Hide chat now closes YouTube's live chat panel when you open a stream, the same as closing it yourself, instead of removing chat from the page. YouTube's Open panel brings it back, and a chat you open stays open.
 
 ## 1.3.1
 

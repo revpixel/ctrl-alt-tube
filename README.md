@@ -14,7 +14,7 @@ Part of [Cyberdyne Network](https://cyberdynenetwork.com/).
 
 | | |
 |---|---|
-| **Declutter** | Removes Shorts, promoted videos in feeds and search, banners, popups, news, AI summaries and unwanted search shelves. Every one has its own switch. |
+| **Declutter** | Removes Shorts, promoted videos in feeds and search, banners, popups, news, AI summaries and unwanted search shelves. Every one has its own switch. Comments can be hidden, or get a header to collapse and expand them, and live chat can start closed. |
 | **Block** | Hides channels and keywords you never want to see. Add them on the options page, choose **Block this channel** in the ⋮ menu of any video, or click **Block** beside the channel name in the toolbar popup. |
 | **Channel settings** | Remembers speed, volume, quality, filters, layout and more for single channels. Only what you tick is saved. Everything else follows your global settings. |
 | **Remember My Place** | Saves your position in a video when you click, and returns there next time. Links with their own start time win. |

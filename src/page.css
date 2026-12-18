@@ -87,8 +87,24 @@ html:is([cat~="removeShortsFromSite"], [cat~="removeShortsFromSidebar"]) :is(ytd
 /* ---------- watch page ---------- */
 html[cat~="hiderelated"] ytd-watch-flexy #related,
 html[cat~="hidecomments"] ytd-watch-flexy ytd-comments,
-html[cat~="hidechat"] ytd-watch-flexy :is(#chat-container, ytd-live-chat-frame),
+html[cat~="commentsclosed"] ytd-watch-flexy ytd-comments,
 html[cat~="hidecardsendscreens"] #movie_player :is(.ytp-ce-element, .ytp-cards-teaser, .ytp-cards-button, .ytp-cards-button-icon, .iv-branding) { display: none !important; }
+
+/* Collapsed comments: one header in YouTube's own style, to open them and to close them again */
+html:not([cat~="collapsecomments"]) .cat-comments-head, .cat-comments-head[hidden] { display: none !important; }
+.cat-comments-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; margin: 24px 0 16px; padding: 12px 16px;
+  border: 0; border-radius: 12px; background: var(--yt-spec-badge-chip-background, rgba(255, 255, 255, 0.1)); color: var(--yt-spec-text-primary, #f1f1f1);
+  font: 700 2rem/2.8rem Roboto, Arial, sans-serif; text-align: left; cursor: pointer; scroll-margin-top: 72px;
+}
+.cat-comments-head:hover { background: var(--yt-spec-button-chip-background-hover, rgba(255, 255, 255, 0.2)); }
+.cat-comments-head:focus-visible { outline: 2px solid var(--yt-spec-call-to-action, #3ea6ff); outline-offset: 2px; }
+.cat-comments-do { display: flex; align-items: center; gap: 6px; font: 500 1.4rem/2rem Roboto, Arial, sans-serif; color: var(--yt-spec-text-secondary, #aaa); }
+.cat-comments-do::after { content: ""; width: 8px; height: 8px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.cat-comments-head[aria-expanded="true"] .cat-comments-do::after { margin-top: 4px; transform: rotate(-135deg); }
+html[cat~="themecolors"] .cat-comments-head { background: var(--cat-second); color: var(--cat-text); }
+html[cat~="themecolors"] .cat-comments-head:hover { background: var(--cat-hover); }
+html[cat~="themecolors"] .cat-comments-do { color: var(--cat-dim); }
 
 html[cat-reversed] ytd-playlist-panel-renderer #items { display: flex; flex-direction: column-reverse; }
 

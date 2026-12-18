@@ -91,8 +91,10 @@
     { id: 'watch', title: 'Watch page', groups: [
       { title: 'Page', channel: true, items: [
         b('hiderelated', 'Hide related videos', false),
-        b('hidecomments', 'Hide comments', false),
-        b('hidechat', 'Hide chat', false),
+        b('hidecomments', 'Hide comments', false, 'Removes the comments section. Wins over the two below.'),
+        b('collapsecomments', 'Enable collapsible comments', false, 'A Comments header above them, to collapse and expand them right on the page.'),
+        b('commentscollapsed', 'Start comments collapsed', false, 'Otherwise they start expanded. Either way, they stay how you leave them until the next video.', sub('collapsecomments')),
+        b('hidechat', 'Hide chat', false, "Closes YouTube's live chat panel when you open a stream, as if you'd closed it yourself. Open panel brings it back."),
         b('hidecardsendscreens', 'Hide info cards and end screens', false),
         b('expanddescription', 'Expand the description automatically', false),
         b('newestcomments', 'Sort comments from newest to oldest', true),
@@ -467,13 +469,27 @@
   }
 
   const CHANNEL_ID = /^UC[\w-]{22}$/;
+  // For a while Comments was one choice, Show, Collapse or Hide, kept in hidecomments. It's three switches now.
+  // That choice, in settings, a channel's saved settings or a backup, becomes the switches that do the same.
+  // For a channel only the ones it needs are saved: Show saves collapsing off too, so a global Collapse doesn't take over.
+  const COMMENTS = {
+    show: [{ hidecomments: false, collapsecomments: false, commentscollapsed: false }, { hidecomments: false, collapsecomments: false }],
+    collapse: [{ hidecomments: false, collapsecomments: true, commentscollapsed: true }, { hidecomments: false, collapsecomments: true, commentscollapsed: true }],
+    hide: [{ hidecomments: true, collapsecomments: false, commentscollapsed: false }, { hidecomments: true }],
+  };
+  function moveComments(raw, channel) {
+    const to = typeof raw?.hidecomments === 'string' && COMMENTS[raw.hidecomments];
+    if (!to) return typeof raw?.hidecomments === 'string' ? (({ hidecomments, ...rest }) => rest)(raw) : raw;
+    return { ...raw, ...to[channel ? 1 : 0] };
+  }
+
   function cleanChannels(raw) {
     const out = {};
     if (!raw || typeof raw !== 'object') return out;
     for (const [id, c] of Object.entries(raw)) {
       if (!CHANNEL_ID.test(id) || !c?.set || typeof c.set !== 'object') continue;
-      const set = {};
-      for (const i of CHANNEL_ITEMS) { const v = Object.hasOwn(c.set, i.key) ? cleanValue(i, c.set[i.key]) : undefined; if (v !== undefined) set[i.key] = v; }
+      const set = {}, saved = moveComments(c.set, true);
+      for (const i of CHANNEL_ITEMS) { const v = Object.hasOwn(saved, i.key) ? cleanValue(i, saved[i.key]) : undefined; if (v !== undefined) set[i.key] = v; }
       if (Object.keys(set).length) out[id] = { name: typeof c.name === 'string' ? c.name.trim().slice(0, 100) : '', set };
     }
     return out;
@@ -485,7 +501,7 @@
 
   // Keep only known keys with sane values, so a bad import can't break the pages.
   function clean(raw) {
-    raw ||= {};
+    raw = moveComments(raw || {});
     const out = { ...DEFAULTS, channels: cleanChannels(raw.channels) };
     for (const i of ITEMS) { const v = cleanValue(i, raw[i.key]); if (v !== undefined) out[i.key] = v; }
     for (const k of ORDERS) out[k] = cleanOrder(raw[k]);

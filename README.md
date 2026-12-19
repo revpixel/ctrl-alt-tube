@@ -54,6 +54,7 @@ CTRL-ALT-TUBE makes no network requests of its own and collects nothing. Your se
 |---|---|
 | `youtube.com` and `youtube-nocookie.com` | The only sites it runs on: YouTube, and YouTube videos embedded in other pages. |
 | `storage` | Stores your settings. |
+| `sidePanel` | Shows your Watch Later list and settings in Chrome's side panel, only when you open it. |
 | `userScripts` | Runs your own custom script, if you write one. It does nothing until you also turn on **Allow User Scripts** in Chrome. |
 
 ## Limits

@@ -8,7 +8,9 @@ CTRL-ALT-TUBE is a Chrome extension that clears the clutter off YouTube and give
 
 Part of [Cyberdyne Network](https://cyberdynenetwork.com/).
 
-> **In testing.** CTRL-ALT-TUBE isn't on the Chrome Web Store yet. You can install it from source today.
+[![Add to Chrome from the Chrome Web Store](docs/store-button.svg)](https://chromewebstore.google.com/detail/ctrl-alt-tube/mhemclomkefdndppgdcocgmnfgjbhkbh)
+
+It's free on the Chrome Web Store. Want to make it your own? Fork it and [install from source](#install).
 
 ## What it does
 
@@ -67,7 +69,7 @@ CTRL-ALT-TUBE makes no network requests of its own and collects nothing. Your se
 
 ## Install
 
-The Chrome Web Store listing is coming soon-ish.
+**From the Chrome Web Store:** [add CTRL-ALT-TUBE to Chrome](https://chromewebstore.google.com/detail/ctrl-alt-tube/mhemclomkefdndppgdcocgmnfgjbhkbh). Chrome keeps it updated.
 
 **From source:**
 
